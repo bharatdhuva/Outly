@@ -144,9 +144,10 @@
 
 @media (max-width: 768px) {
   .pricing-page-grid {
-    grid-template-columns: 1fr;
-    max-width: 440px;
-    gap: 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
+    gap: 10px;
+    align-items: stretch;
   }
 }
 
@@ -508,7 +509,7 @@
     letter-spacing: -0.05em;
   }
   .pricing-page .billing-toggle {
-    margin: 0 auto 48px !important;
+    margin: 0 auto 44px !important;
     width: 216px;
     padding: 3px;
   }
@@ -531,82 +532,102 @@
     width: 124px !important;
   }
   .pricing-page-grid {
-    gap: 22px;
+    gap: 10px;
     max-width: 100%;
   }
   .pricing-page .price-card {
-    border-radius: 20px;
+    border-radius: 18px;
     overflow: visible !important;
   }
   .pricing-page .pricing-art {
-    height: 80px !important;
-    margin: 6px 6px 0 !important;
-    width: calc(100% - 12px) !important;
-    border-radius: 14px;
+    height: 64px !important;
+    margin: 5px 5px 0 !important;
+    width: calc(100% - 10px) !important;
+    border-radius: 13px;
   }
   .pricing-page .pricing-cat {
-    top: -40px !important;
-    left: 18px !important;
-    width: 64px !important;
-    height: 44px !important;
+    top: -35px !important;
+    left: 14px !important;
+    width: 56px !important;
+    height: 38px !important;
   }
   .pricing-page .pricing-cat span {
     top: -2px !important;
-    right: 15px !important;
-    font-size: 8px !important;
-  }
-  .pricing-page .pricing-cat span:nth-of-type(2) {
-    top: -10px !important;
-    right: 7px !important;
-    font-size: 10px !important;
-  }
-  .pricing-page .pro-label {
-    top: 90px !important;
     right: 12px !important;
-    padding: 2.5px 7px !important;
     font-size: 7.5px !important;
   }
+  .pricing-page .pricing-cat span:nth-of-type(2) {
+    top: -9px !important;
+    right: 5px !important;
+    font-size: 9.5px !important;
+  }
+  .pricing-page .pro-label {
+    top: 74px !important;
+    right: 10px !important;
+    padding: 2px 6px !important;
+    font-size: 7px !important;
+  }
   .pricing-page .price-content {
-    padding: 12px 14px 16px !important;
+    padding: 10px 10px 24px !important;
     min-height: 0 !important;
   }
   .pricing-page .price-content h3 {
-    font-size: 17px !important;
+    font-size: 16px !important;
     letter-spacing: -0.04em;
   }
   .pricing-page .price-content > p {
-    font-size: 10px !important;
+    font-size: 9.5px !important;
+    line-height: 1.35 !important;
     margin: 2px 0 0 !important;
+    min-height: 2.7em;
   }
   .pricing-page .price {
     margin: 7px 0 9px !important;
-    gap: 5px !important;
+    gap: 4px !important;
   }
   .pricing-page .price b {
-    font-size: 26px !important;
+    font-size: 24px !important;
     letter-spacing: -0.06em;
   }
   .pricing-page .price span {
-    font-size: 9px !important;
+    font-size: 8.5px !important;
   }
   .pricing-page .price-content ul {
     gap: 5px !important;
     margin: 0 0 12px !important;
   }
   .pricing-page .price-content li {
-    font-size: 9.5px !important;
-    gap: 6px !important;
+    font-size: 9px !important;
+    line-height: 1.3 !important;
+    gap: 5px !important;
+    align-items: flex-start !important;
+  }
+  .pricing-page .price-content li svg {
+    width: 11px !important;
+    height: 11px !important;
+    margin-top: 1px;
   }
   .pricing-page .price-card .button {
-    height: 38px !important;
-    min-height: 38px !important;
-    font-size: 11.5px !important;
-    padding: 0 16px !important;
-    margin-bottom: 10px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 11px !important;
+    padding: 0 10px !important;
+    gap: 5px !important;
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+  }
+  .pricing-page .price-card .button svg {
+    width: 13px !important;
+    height: 13px !important;
   }
   .pricing-page .buy-link {
+    position: absolute;
     bottom: 5px !important;
+    left: 0;
+    right: 0;
+    margin-bottom: 0;
     font-size: 8.5px !important;
+    line-height: 1.2;
   }
   .pricing-page .pricing-note {
     font-size: 8px;
@@ -637,13 +658,55 @@
     transform: translateX(72px) !important;
     width: 112px !important;
   }
+  .pricing-page-grid {
+    gap: 7px;
+  }
+  .pricing-page .price-card {
+    border-radius: 16px;
+  }
   .pricing-page .pricing-cat {
-    top: -36px !important;
-    left: 14px !important;
-    width: 56px !important;
-    height: 38px !important;
+    top: -31px !important;
+    left: 10px !important;
+    width: 48px !important;
+    height: 33px !important;
   }
   .pricing-page .pricing-art {
-    height: 74px !important;
+    height: 54px !important;
+    margin: 4px 4px 0 !important;
+    width: calc(100% - 8px) !important;
+    border-radius: 12px;
+  }
+  .pricing-page .price-content {
+    padding: 8px 8px 22px !important;
+  }
+  .pricing-page .price-content h3 {
+    font-size: 14.5px !important;
+  }
+  .pricing-page .price-content > p {
+    font-size: 9px !important;
+  }
+  .pricing-page .price b {
+    font-size: 21px !important;
+  }
+  .pricing-page .price span {
+    font-size: 8px !important;
+  }
+  .pricing-page .price-content li {
+    font-size: 8.5px !important;
+    gap: 4px !important;
+  }
+  .pricing-page .price-content li svg {
+    width: 10px !important;
+    height: 10px !important;
+  }
+  .pricing-page .price-card .button {
+    height: 33px !important;
+    min-height: 33px !important;
+    font-size: 10px !important;
+    padding: 0 8px !important;
+  }
+  .pricing-page .buy-link {
+    bottom: 4px !important;
+    font-size: 8px !important;
   }
 }
