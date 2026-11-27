@@ -32,8 +32,8 @@ async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
         try {
           const json = JSON.parse(text);
           errorData = json;
-          if (json && (json.error || json.message)) {
-            errorMsg = json.error || json.message;
+          if (json && (json.error || json.message || json.detail)) {
+            errorMsg = json.error || json.message || (typeof json.detail === "string" ? json.detail : JSON.stringify(json.detail));
           } else if (text) {
             errorMsg = text;
           }
@@ -218,8 +218,8 @@ export const api = {
           body: JSON.stringify({ resume, jd }),
         });
       } catch (err: any) {
-        // If /api/ats/score encountered a 403 or network firewall interception, retry directly via browser at /python-ats/api/ats/score
-        if (err?.status === 403 || err?.message?.includes("firewall") || err?.message?.includes("Cloudflare")) {
+        // If /api/ats/score encountered a firewall interception or 403 (NOT limit exceeded), retry directly via browser at /python-ats/api/ats/score
+        if ((err?.status === 403 && err?.data?.code !== "LIMIT_ATS_EXCEEDED") || err?.message?.includes("firewall") || err?.message?.includes("Cloudflare")) {
           try {
             const token = localStorage.getItem("outly_token");
             const res = await fetch("/python-ats/api/ats/score", {

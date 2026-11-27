@@ -571,6 +571,14 @@ router.post("/score", checkDemoQuota("ats_check"), checkAtsLimit, async (req: Au
         }
       } catch { }
     }
+    if (response.status === 400) {
+      try {
+        const payload = JSON.parse(text);
+        return res.status(400).json({ error: payload.error || payload.detail || "Invalid request." });
+      } catch {
+        return res.status(400).json({ error: text || "Invalid request." });
+      }
+    }
     logger.warn("Python ATS returned non-OK or invalid score payload", { status: response.status, primaryUrl });
   } catch (err) {
     logger.warn("Python ATS fetch failed or timed out", { error: String(err), primaryUrl });
