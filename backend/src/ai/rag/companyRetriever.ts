@@ -75,7 +75,11 @@ export async function getOrBuildCompanyVectorStore(params: {
   scrapedData: any;
   websiteUrl?: string;
 }): Promise<{ store: InMemoryVectorStore; totalChunks: number }> {
-  const cacheKey = params.companyId || `company_${params.companyName.toLowerCase().trim()}`;
+  // Clean scraped text first so cache key reflects actual content
+  const cleanedText = cleanScrapedContext(params.scrapedData);
+  const contentSig = `${cleanedText.length}_${cleanedText.slice(0, 64)}`;
+  const baseKey = params.companyId || `company_${params.companyName.toLowerCase().trim()}`;
+  const cacheKey = `${baseKey}:${contentSig}`;
 
   // 1. Check cache first
   const cachedStore = getCachedCompanyVectorStore(cacheKey);
@@ -86,8 +90,6 @@ export async function getOrBuildCompanyVectorStore(params: {
     return { store: cachedStore, totalChunks: cachedStore.size };
   }
 
-  // 2. Clean scraped text
-  const cleanedText = cleanScrapedContext(params.scrapedData);
   let effectiveText = cleanedText;
 
   // Fallback if website was empty or scrape failed

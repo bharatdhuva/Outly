@@ -384,6 +384,13 @@ def build_score_response(
         ),
         impact_metrics=_to_100(det.detail["bullet_quality"]),
     )
+    suggestions = list(det.suggestions)
+    if llm and llm.rewrite_suggestions:
+        for rw in llm.rewrite_suggestions:
+            item = f"{rw.section}: {rw.suggested}".strip()
+            if item and item not in suggestions:
+                suggestions.append(item)
+
     return AtsScoreResponse(
         score=det.overall,
         overall_score=det.overall,
@@ -394,7 +401,7 @@ def build_score_response(
         missing_keywords=det.missing,
         experience_analysis=det.seniority,
         formatting_issues=det.formatting_issues,
-        suggestions=list(det.suggestions),
+        suggestions=suggestions,
         warnings=det.warnings,
         llm_analysis=llm,
         analysis_source="python_gemini" if llm else "python_only",

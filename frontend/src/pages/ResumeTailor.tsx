@@ -838,6 +838,25 @@ export default function ResumeTailorPage() {
               </div>
             </div>
 
+            <section className="tailor-modifications" aria-labelledby="tailor-modifications-title">
+              <div className="tailor-modifications-heading">
+                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+                <h2 id="tailor-modifications-title">AI changes made</h2>
+                <span>{modificationsSummary.length}</span>
+              </div>
+              {modificationsSummary.length > 0 ? (
+                <ol className="tailor-modifications-list">
+                  {modificationsSummary.map((modification, index) => (
+                    <li key={`${index}-${modification}`}>{modification}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="tailor-modifications-empty">
+                  No change summary was returned for this tailoring. Re-tailor to generate a new summary.
+                </p>
+              )}
+            </section>
+
             <div className="tailor-keyword-divider" />
 
             {/* Missing Section */}

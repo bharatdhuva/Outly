@@ -26,16 +26,25 @@ export async function checkColdMailLimit(req: AuthenticatedRequest, res: Respons
 
   try {
     const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-    const count = await CompanyModel.countDocuments({
-      userId: req.user.id,
-      createdAt: { $gte: twelveHoursAgo }
-    });
+    const isGenerating = req.path.startsWith("/generate");
+    const count = isGenerating
+      ? await ActivityLogModel.countDocuments({
+          userId: req.user.id,
+          type: "coldmail_generate",
+          createdAt: { $gte: twelveHoursAgo },
+        })
+      : await CompanyModel.countDocuments({
+          userId: req.user.id,
+          createdAt: { $gte: twelveHoursAgo },
+        });
 
     if (count >= 3) {
       return res.status(403).json({
         error: "Daily cold email limit reached.",
         code: "LIMIT_EMAILS_EXCEEDED",
-        message: "Free tier is limited to 3 cold emails per 12 hours. Please upgrade to Pro for unlimited emails."
+        message: isGenerating
+          ? "Free tier is limited to 3 cold email generations per 12 hours. Please upgrade to Pro for unlimited generations."
+          : "Free tier is limited to 3 new company leads per 12 hours. Please upgrade to Pro for unlimited leads.",
       });
     }
     next();

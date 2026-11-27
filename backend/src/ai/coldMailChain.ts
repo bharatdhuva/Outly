@@ -230,30 +230,7 @@ export async function generateColdEmailChain(input: ColdMailInput): Promise<Cold
       logger.error(`[ColdMailChain] Fallback also failed: ${fallbackError?.message}`, {
         source: "ai/coldMailChain",
       });
-
-      // Deterministic emergency fallback so the user/workflow is never broken
-      const role = input.targetRole || "Software Engineer";
-      const company = input.companyName;
-
-      return {
-        subject: `Quick question regarding ${role} at ${company}`,
-        body: `Hi ${recipient},\n\nI noticed ${company}'s impressive engineering work. With hands-on experience in full-stack architecture, LLMs, and API integrations, I would love to contribute to your engineering velocity.\n\nI've attached my resume for your reference. Would you be open to a brief 10-minute chat this week?\n\nBest regards,\n${sender}${location ? `\n${location}` : ""}`,
-        personalization_hook: `I've been following ${company}'s technology initiatives and client solutions.`,
-        variants: [
-          {
-            variant_name: "Variant A: Impact-Driven",
-            subject: `Impact on ${company}'s ${role} initiatives`,
-            body: `Hi ${recipient},\n\nHaving shipped real-world full-stack web applications and automated AI workflows, I wanted to reach out regarding the ${role} opening at ${company}.\n\nI've attached my resume for your reference. Would you be open to a 5-minute sync to discuss how my skillset directly aligns with your team's goals?\n\nBest regards,\n${sender}${location ? `\n${location}` : ""}`,
-            angle: "Focuses on rapid execution, shipped products, and engineering velocity.",
-          },
-          {
-            variant_name: "Variant B: Tech Synergy",
-            subject: `${company} + ${role} inquiry`,
-            body: `Hi ${recipient},\n\nI have been exploring how ${company} solves complex tech challenges. Given my deep work with modern web frameworks and AI APIs, I believe I can hit the ground running with minimal ramp-up time.\n\nI've attached my resume for your reference. Could we connect briefly this Thursday or Friday?\n\nBest regards,\n${sender}${location ? `\n${location}` : ""}`,
-            angle: "Emphasizes technical compatibility and low onboarding overhead.",
-          },
-        ],
-      };
+      throw new Error("Gemini could not generate a company-specific email. Check the Vercel Gemini API key, quota, and function logs, then retry.");
     }
   }
 }

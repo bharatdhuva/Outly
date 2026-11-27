@@ -8,13 +8,13 @@ import {
 import { importCompaniesFromCSV } from "../../automation/coldmail/csvParser.js";
 import { scrapeCompany } from "../../automation/coldmail/companyScraper.js";
 import { generateMailForCompany } from "../../automation/coldmail/mailGenerator.js";
-import { mailQueue } from "../../queue/mailQueue.js";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
+import { isGmailConfigured, sendColdMail } from "../../automation/coldmail/mailSender.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { checkColdMailLimit } from "../../middleware/limits.js";
 import { verifyDemoSession, blockDemo, checkDemoQuota } from "../../middleware/demoGuard.js";
-import { User, ActivityLog as ActivityLogModel } from "../../db/models.js";
+import { User, ActivityLog as ActivityLogModel, Company as CompanyModel } from "../../db/models.js";
 import { getEditableSettings } from "../../config/appSettings.js";
 import fs from "fs";
 
@@ -181,7 +181,18 @@ router.post("/generate/:id", checkDemoQuota("coldmail_generate"), checkColdMailL
     if (!company) return res.status(404).json({ error: "Company not found" });
 
     const provider = (req.body.provider as "gemini" | "grok" | "openrouter") || "gemini";
-    const model = (req.body.model as string) || "gemini-3.5-flash";
+    const providerKey = provider === "gemini"
+      ? env.GEMINI_API_KEY
+      : provider === "openrouter"
+        ? env.OPENROUTER_API_KEY
+        : env.GROK_API_KEY;
+    if (!providerKey) {
+      const keyName = provider === "gemini" ? "GEMINI_API_KEY" : provider === "openrouter" ? "OPENROUTER_API_KEY" : "GROK_API_KEY";
+      return res.status(503).json({
+        error: `${provider} AI is not configured on the active API deployment. Add ${keyName} to the Vercel project environment and redeploy the API.`,
+      });
+    }
+    const model = (req.body.model as string) || "gemini-2.0-flash";
     const result = await generateMailForCompany(id, provider, model);
     if (!result) {
       const updated = await companyQueries.getById(id, req.user.id);
@@ -208,7 +219,18 @@ router.post("/generate-all", checkDemoQuota("coldmail_generate"), checkColdMailL
   try {
     if (!req.user) return res.status(401).json({ error: "Unauthorized" });
     const provider = (req.body.provider as "gemini" | "grok" | "openrouter") || "gemini";
-    const model = (req.body.model as string) || "gemini-3.5-flash";
+    const providerKey = provider === "gemini"
+      ? env.GEMINI_API_KEY
+      : provider === "openrouter"
+        ? env.OPENROUTER_API_KEY
+        : env.GROK_API_KEY;
+    if (!providerKey) {
+      const keyName = provider === "gemini" ? "GEMINI_API_KEY" : provider === "openrouter" ? "OPENROUTER_API_KEY" : "GROK_API_KEY";
+      return res.status(503).json({
+        error: `${provider} AI is not configured on the active API deployment. Add ${keyName} to the Vercel project environment and redeploy the API.`,
+      });
+    }
+    const model = (req.body.model as string) || "gemini-2.0-flash";
     const pending = await companyQueries.getByStatus("pending", req.user.id);
     const scraped = await companyQueries.getByStatus("scraped", req.user.id);
     const targets = [...pending, ...scraped];
@@ -288,16 +310,58 @@ router.post("/approve-all", blockDemo("Approving emails for queue sending is dis
   }
 });
 
-router.post("/send-approved", blockDemo("Sending real outreach emails is disabled in demo mode."), checkColdMailLimit, async (req: AuthenticatedRequest, res: Response) => {
+router.post("/send-approved", blockDemo("Sending real outreach emails is disabled in demo mode."), async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: "Unauthorized" });
     const approved = await companyQueries.getByStatus("approved", req.user.id);
-    for (const c of approved) {
-      await mailQueue.add({ companyId: c.id });
+
+    if (approved.length === 0) {
+      return res.json({ sent: 0, failed: 0, skipped: 0, remainingApproved: 0 });
     }
-    res.json({ queued: approved.length });
+
+    if (!isGmailConfigured()) {
+      return res.status(503).json({
+        error: "Email sending is not configured. Add Gmail OAuth credentials or a Brevo API key to the backend deployment.",
+      });
+    }
+
+    // This API runs in a short-lived serverless process. The old in-memory
+    // queue adapter never executed its jobs, so send a bounded batch inline.
+    const now = Date.now();
+    const rollingWindowStart = new Date(now - 12 * 60 * 60 * 1000);
+    const sentInWindow = await CompanyModel.countDocuments({
+      userId: req.user.id,
+      sent_at: { $gte: rollingWindowStart },
+    });
+    const sentToday = await companyQueries.countMailsSentToday(req.user.id);
+    const rollingLimit = req.user.plan === "pro" ? env.MAX_EMAILS_PER_DAY : 3;
+    const remaining = Math.max(0, Math.min(rollingLimit - sentInWindow, env.MAX_EMAILS_PER_DAY - sentToday));
+
+    if (remaining === 0) {
+      return res.status(429).json({
+        error: req.user.plan === "pro"
+          ? `Daily sending limit reached (${env.MAX_EMAILS_PER_DAY} emails).`
+          : "Free tier is limited to 3 sent emails per 12 hours.",
+      });
+    }
+
+    const batch = approved.slice(0, Math.min(3, remaining));
+    let sent = 0;
+    let failed = 0;
+    for (const company of batch) {
+      if (await sendColdMail(company.id)) sent += 1;
+      else failed += 1;
+    }
+
+    const stillApproved = await companyQueries.getByStatus("approved", req.user.id);
+    return res.json({
+      sent,
+      failed,
+      skipped: approved.length - batch.length,
+      remainingApproved: stillApproved.length,
+    });
   } catch (e) {
-    res.status(500).json({ error: String(e) });
+    return res.status(500).json({ error: String(e) });
   }
 });
 
@@ -323,7 +387,10 @@ router.post("/create-gmail-draft/:id", blockDemo("Creating Gmail drafts is disab
     if (!company) return res.status(404).json({ error: "Company not found" });
 
     const { createGmailDraft } = await import("../../automation/coldmail/mailSender.js");
-    await createGmailDraft(id);
+    const created = await createGmailDraft(id);
+    if (!created) {
+      return res.status(502).json({ error: "Gmail could not create the draft. Check the Gmail OAuth configuration and try again." });
+    }
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: String(e) });

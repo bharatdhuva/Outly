@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
-    gemini_embedding_model: str = "models/gemini-embedding-001"
+    gemini_model: str = "gemini-2.0-flash"
+    gemini_embedding_model: str = "text-embedding-004"
 
 
     # Keep the full Gemini request (including one retry) within the 60s

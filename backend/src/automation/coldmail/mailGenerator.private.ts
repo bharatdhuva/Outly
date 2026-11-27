@@ -15,7 +15,6 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { env } from "../../config/env.js";
 import { companyQueries } from "../../db/queries.js";
 import { logger } from "../../lib/logger.js";
-import { scrapeCompany } from "./companyScraper.js";
 import { User } from "../../db/models.js";
 import { getEditableSettings } from "../../config/appSettings.js";
 
@@ -139,18 +138,23 @@ function validateDraft(parsed: Partial<GeneratedMail>, companyName: string): Gen
 export async function generateMailForCompany(
   companyId: string,
   provider: "gemini" | "grok" | "openrouter" = "gemini",
-  modelName: string = "gemini-2.5-flash",
+  modelName: string = "gemini-2.0-flash",
 ): Promise<GeneratedMail | null> {
   const company = await companyQueries.getById(companyId);
   if (!company) return null;
-
-  if (company.status === "pending") {
-    logger.info(`Auto-scraping ${company.company_name} before generation...`, { source: "coldmail" });
-    await scrapeCompany(companyId);
+  const c = company;
+  let scrapedCtx: Record<string, any> = {};
+  if (c.scraped_context) {
+    if (typeof c.scraped_context === "string") {
+      try {
+        scrapedCtx = JSON.parse(c.scraped_context) as Record<string, any>;
+      } catch {
+        scrapedCtx = { description: c.scraped_context };
+      }
+    } else if (typeof c.scraped_context === "object") {
+      scrapedCtx = c.scraped_context as Record<string, any>;
+    }
   }
-
-  const c = (await companyQueries.getById(companyId))!;
-  const scrapedCtx = c.scraped_context ? (JSON.parse(c.scraped_context) as Record<string, any>) : {};
 
   // Dynamically load logged-in user's profile and settings
   let userObj: any = null;
@@ -188,7 +192,7 @@ TARGET CANDIDATE & RECIPIENT PROFILE:
 - Candidate Background & Skills: ${experience}, ${skills}
 
 INSTRUCTIONS & QUALITY REQUIREMENTS:
-1. Deep Research Integration: Analyze the company research context above. Craft a high-impact, genuine 1-line personalization hook that references specific products, tech stack, or updates of ${companyName}.
+1. Use only the company facts and research provided above. Craft a genuine 1-line personalization hook from that evidence. If research is missing, personalize around the company name, role, and candidate fit without inventing products, technology, news, or company claims.
 2. Generate 3 unique email variants ("formal", "casual", "short") and 2 follow-up sequences ("day4", "day7").
 3. Each email body must feel authentic, human-written, concise, and compelling without generic fluff.
 4. Body Structure Guidelines:
@@ -225,7 +229,7 @@ Only return the JSON block, no markdown formatting outside it.`;
 
     if (provider === "gemini") {
       const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
-      const modelCandidates = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"];
+      const modelCandidates = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"];
       let lastErr: any = null;
       for (const mName of modelCandidates) {
         try {

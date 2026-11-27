@@ -118,13 +118,13 @@ async def match_resume_to_jd(
     sections = _slice_sections(resume)
     provider_name = "tfidf"
     if embeddings is not None:
-        provider_name = embeddings.name
         semantic = await embeddings.similarity(resume, jd)
         summary_sim = await embeddings.similarity(sections["summary"], jd)
         skills_sim = await embeddings.similarity(
             sections["skills"] or " ".join(resume_skills.canonical), jd
         )
         exp_sim = await embeddings.similarity(sections["experience"], jd)
+        provider_name = embeddings.name
     else:
         semantic = tfidf_similarity(resume, jd)
         summary_sim = tfidf_similarity(sections["summary"], jd)

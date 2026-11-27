@@ -92,7 +92,9 @@ router.get("/system-status", async (req: AuthenticatedRequest, res: Response) =>
     if (!req.user) return res.status(401).json({ error: "Unauthorized" });
 
     res.json({
-      redis: true,
+      // No Redis-backed queue is configured in this deployment; mail sending
+      // now runs as a bounded request instead of reporting a fake healthy queue.
+      redis: false,
       gmail: isGmailConfigured(),
     });
   } catch (e) {

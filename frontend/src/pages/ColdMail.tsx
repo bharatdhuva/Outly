@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import DotLottieLoader from "@/components/DotLottieLoader";
 import AiErrorModal from "@/components/AiErrorModal";
 import {
@@ -127,14 +126,12 @@ export default function ColdMailPage() {
     sender_location: "",
     personalization_hook: "",
   });
-  const navigate = useNavigate();
   const [selectedModel, setSelectedModel] = useState<string>("gemini");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [generationStep, setGenerationStep] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<Partial<Company>>({});
   const [deleteTarget, setDeleteTarget] = useState<Company | null>(null);
-  const [showSettingsPrompt, setShowSettingsPrompt] = useState(false);
   const [showAiErrorModal, setShowAiErrorModal] = useState(false);
 
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
@@ -185,10 +182,7 @@ export default function ColdMailPage() {
   });
 
   const handleGenerateCheck = (action: () => void) => {
-    if (!settings?.full_name || !settings?.skills || !settings?.experience) {
-      setShowSettingsPrompt(true);
-      return;
-    }
+    // Profile fields improve personalization, but should not block generation.
     action();
   };
 
@@ -406,7 +400,7 @@ export default function ColdMailPage() {
   });
 
   const generateMutation = useMutation({
-    mutationFn: () => api.coldmail.generateAll("gemini", "gemini-2.5-flash"),
+    mutationFn: () => api.coldmail.generateAll("gemini", "gemini-2.0-flash"),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["coldmail"] });
       toast.success(`Generated ${data.generated} mails`);
@@ -442,7 +436,14 @@ export default function ColdMailPage() {
     mutationFn: () => api.coldmail.sendApproved(),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["coldmail"] });
-      toast.success(`Queued ${data.queued} mails`);
+      const result = `${data.sent} sent, ${data.failed} failed`;
+      if (data.failed > 0 && data.sent === 0) {
+        toast.error(`${result}. Check the email configuration and the lead's error details.`);
+      } else if (data.failed > 0) {
+        toast.error(`${result}; ${data.remainingApproved} still approved.`);
+      } else {
+        toast.success(`${result}${data.remainingApproved > 0 ? `; ${data.remainingApproved} still approved` : ""}.`);
+      }
     },
     onError: (e) => toast.error(String(e)),
   });
@@ -1487,46 +1488,24 @@ export default function ColdMailPage() {
                               onClick={() => {
                                 handleGenerateCheck(() => {
                                   setLoadingId(selectedCompany.id);
-                                  setGenerationStep("🔍 Researching Company Profile...");
-
-                                  const steps = [
-                                    "🌐 Crawling Website & Tech Stack...",
-                                    "📰 Scanning Social Media & News...",
-                                    "🧠 Personalizing AI Cover Letter...",
-                                    "✨ Refining Cover Letter Drafts..."
-                                  ];
-                                  let stepIdx = 0;
-                                  const interval = setInterval(() => {
-                                    if (stepIdx < steps.length) {
-                                      setGenerationStep(steps[stepIdx]);
-                                      stepIdx++;
-                                    }
-                                  }, 2200);
-
-                                  const runGenerate = () => {
-                                    api.coldmail.generate(selectedCompany.id, "gemini", "gemini-2.5-flash")
-                                      .then(() => {
-                                        queryClient.invalidateQueries({ queryKey: ["coldmail"] });
-                                        toast.success("Mail generated successfully");
-                                        clearInterval(interval);
-                                        setLoadingId(null);
-                                        setGenerationStep("");
-                                      })
-                                      .catch((e) => {
-                                        const errStr = String(e);
-                                        if (errStr.includes("Gemini") || errStr.includes("GoogleGenerativeAI") || errStr.includes("evaluations failed") || errStr.includes("rate limit") || errStr.includes("404")) {
-                                          setShowAiErrorModal(true);
-                                        } else {
-                                          toast.error(errStr);
-                                        }
-                                        queryClient.invalidateQueries({ queryKey: ["coldmail"] });
-                                        clearInterval(interval);
-                                        setLoadingId(null);
-                                        setGenerationStep("");
-                                      });
-                                  };
-
-                                  runGenerate();
+                                  setGenerationStep("Generating your email with Gemini…");
+                                  api.coldmail.generate(selectedCompany.id, "gemini", "gemini-2.0-flash")
+                                    .then((draft) => {
+                                      queryClient.invalidateQueries({ queryKey: ["coldmail"] });
+                                      if (!draft?.subject || !draft?.body) {
+                                        toast.error("The AI service returned no email draft. Please retry.");
+                                        return;
+                                      }
+                                      toast.success("AI email draft generated");
+                                    })
+                                    .catch((e) => {
+                                      toast.error(String(e));
+                                      queryClient.invalidateQueries({ queryKey: ["coldmail"] });
+                                    })
+                                    .finally(() => {
+                                      setLoadingId(null);
+                                      setGenerationStep("");
+                                    });
                                 });
                               }}
                             >
@@ -1542,8 +1521,8 @@ export default function ColdMailPage() {
                               ) : (
                                 <>
                                   <Send className="h-4 w-4 text-[#2DC08D] shrink-0" />
-                                  <span className="font-semibold text-xs text-white truncate">
-                                    {isMobile ? "Generate Mail" : "Auto-Generate Mail"}
+                                    <span className="font-semibold text-xs text-white truncate">
+                                    {isMobile ? "Generate Mail" : "Generate AI Email"}
                                   </span>
                                 </>
                               )}
@@ -1641,23 +1620,6 @@ export default function ColdMailPage() {
           </>
         )}
       </div>
-      <AlertDialog open={showSettingsPrompt} onOpenChange={setShowSettingsPrompt}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Profile Settings Required</AlertDialogTitle>
-            <AlertDialogDescription>
-              Please complete your profile details (Full Name, Tech Stack, Experience) in Settings before generating emails so AI can write personalized emails with your information.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => navigate("/settings")}>
-              Go to Settings
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <AiErrorModal open={showAiErrorModal} onClose={() => setShowAiErrorModal(false)} />
     </>
   );

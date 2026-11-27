@@ -23,8 +23,10 @@ async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
     let errorData: any = null;
     try {
       const text = await res.text();
-      // Guard against Cloudflare challenge pages or raw HTML error responses
-      if (text.includes("<!DOCTYPE") || text.includes("<html") || text.includes("challenges.cloudflare.com")) {
+      // Guard against Cloudflare challenge pages, timeouts, or raw HTML error responses
+      if (text.includes("Gateway time-out") || text.includes("Error code 504") || res.status === 504) {
+        errorMsg = "Server response timed out (Cloudflare 504). The AI model took too long to reply. Please retry in a moment.";
+      } else if (text.includes("<!DOCTYPE") || text.includes("<html") || text.includes("challenges.cloudflare.com")) {
         errorMsg = "Network security check (Cloudflare) intercepted the request. Please refresh the page.";
       } else {
         try {
@@ -170,12 +172,12 @@ export const api = {
     },
     scrape: (id: string) => fetchApi(`/coldmail/scrape/${id}`, { method: "POST" }),
     scrapeAll: () => fetchApi<{ scraped: number }>("/coldmail/scrape-all", { method: "POST" }),
-    generate: (id: string, provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.5-flash") =>
+    generate: (id: string, provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.0-flash") =>
       fetchApi<{ subject: string; body: string }>(`/coldmail/generate/${id}`, {
         method: "POST",
         body: JSON.stringify({ provider, model }),
       }),
-    generateAll: (provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.5-flash") =>
+    generateAll: (provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.0-flash") =>
       fetchApi<{ generated: number }>("/coldmail/generate-all", {
         method: "POST",
         body: JSON.stringify({ provider, model }),
@@ -184,7 +186,12 @@ export const api = {
       fetchApi(`/coldmail/companies/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     approve: (id: string) => fetchApi(`/coldmail/approve/${id}`, { method: "POST" }),
     approveAll: () => fetchApi<{ approved: number }>("/coldmail/approve-all", { method: "POST" }),
-    sendApproved: () => fetchApi<{ queued: number }>("/coldmail/send-approved", { method: "POST" }),
+    sendApproved: () => fetchApi<{
+      sent: number;
+      failed: number;
+      skipped: number;
+      remainingApproved: number;
+    }>("/coldmail/send-approved", { method: "POST" }),
     createGmailDraft: (id: string) => fetchApi<{ ok: boolean }>(`/coldmail/create-gmail-draft/${id}`, { method: "POST" }),
     create: (data: Omit<Company, "id" | "status" | "createdAt" | "scraped_context" | "generated_subject" | "generated_mail" | "personalization_hook" | "sent_at" | "reply_detected_at" | "followup_status" | "followup_sent_at">) =>
       fetchApi<Company>("/coldmail/companies", { method: "POST", body: JSON.stringify(data) }),
