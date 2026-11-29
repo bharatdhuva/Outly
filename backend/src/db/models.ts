@@ -16,6 +16,7 @@ const UserSchema = new mongoose.Schema({
 
 // TTL index to auto-delete expired demo accounts in MongoDB
 UserSchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
+UserSchema.index({ isDemo: 1, demoExpiresAt: 1 });
 
 export const User = mongoose.model("User", UserSchema);
 
@@ -44,8 +45,13 @@ const CompanySchema = new mongoose.Schema({
   followup_status: String,
   error_message: String,
   generated_variants_json: String,
+  demoExpiresAt: Date,
   createdAt: { type: Date, default: Date.now }
 });
+CompanySchema.index({ userId: 1, createdAt: -1 });
+CompanySchema.index({ userId: 1, sent_at: 1 });
+CompanySchema.index({ userId: 1, status: 1, reply_detected_at: 1 });
+CompanySchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
 export const Company = mongoose.model("Company", CompanySchema);
 
 // 5. Notification Log Model
@@ -56,6 +62,7 @@ const NotificationLogSchema = new mongoose.Schema({
   whatsapp_status: String,
   sent_at: { type: Date, default: Date.now }
 });
+NotificationLogSchema.index({ userId: 1, sent_at: -1 });
 export const NotificationLog = mongoose.model("NotificationLog", NotificationLogSchema);
 
 // 6. Settings Model
@@ -74,8 +81,12 @@ const ActivityLogSchema = new mongoose.Schema({
   type: { type: String, required: true },
   message: { type: String, required: true },
   meta: String,
+  demoExpiresAt: Date,
   createdAt: { type: Date, default: Date.now }
 });
+ActivityLogSchema.index({ userId: 1, type: 1, createdAt: -1 });
+ActivityLogSchema.index({ userId: 1, createdAt: -1 });
+ActivityLogSchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
 export const ActivityLog = mongoose.model("ActivityLog", ActivityLogSchema);
 
 // 8. Application Model
@@ -88,9 +99,13 @@ const ApplicationSchema = new mongoose.Schema({
   resume_version_used: String,
   notes: String,
   email_history: { type: String, default: "[]" }, // Saved as JSON string for compatibility
+  demoExpiresAt: Date,
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
+ApplicationSchema.index({ userId: 1, createdAt: -1 });
+ApplicationSchema.index({ userId: 1, stage: 1 });
+ApplicationSchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
 export const Application = mongoose.model("Application", ApplicationSchema);
 
 // 9. Resume Vault Model
@@ -103,6 +118,9 @@ const ResumeVaultSchema = new mongoose.Schema({
   mimeType: String,
   is_default: { type: Number, default: 0 }, // 0 or 1 for compatibility
   cloudinaryUrl: String,
+  demoExpiresAt: Date,
   createdAt: { type: Date, default: Date.now }
 });
+ResumeVaultSchema.index({ userId: 1, createdAt: -1 });
+ResumeVaultSchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
 export const ResumeVault = mongoose.model("ResumeVault", ResumeVaultSchema);

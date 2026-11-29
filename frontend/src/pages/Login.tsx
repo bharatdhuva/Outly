@@ -343,6 +343,9 @@ export default function Login() {
       try {
         res = await api.auth.demo();
       } catch (backendErr: any) {
+        if (backendErr?.status === 429 || backendErr?.status === 403) {
+          throw backendErr;
+        }
         console.warn("Backend demo endpoint unavailable, launching client demo session:", backendErr);
         const expiresAt = new Date(Date.now() + 25 * 60 * 1000).toISOString();
         res = {

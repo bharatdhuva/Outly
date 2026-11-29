@@ -76,6 +76,10 @@ function pythonHeaders(extra?: Record<string, string>): Record<string, string> {
   if (env.PYTHON_ATS_INTERNAL_KEY) {
     headers["X-Internal-Key"] = env.PYTHON_ATS_INTERNAL_KEY;
   }
+  const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
+  if (bypassSecret) {
+    headers["x-vercel-protection-bypass"] = bypassSecret;
+  }
   return headers;
 }
 
@@ -385,7 +389,7 @@ async function proxyJson(
       method: "POST",
       headers: pythonHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(req.body ?? {}),
-      signal: AbortSignal.timeout(210000),
+      signal: AbortSignal.timeout(process.env.VERCEL ? 55000 : 210000),
     });
 
     const text = await response.text();

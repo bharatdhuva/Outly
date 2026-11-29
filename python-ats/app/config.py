@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -40,6 +41,14 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_key(cls, value: object) -> str:
         return str(value or "").strip()
+
+    @field_validator("internal_api_key", mode="before")
+    @classmethod
+    def _fallback_internal_key(cls, value: object) -> str:
+        direct = str(value or "").strip()
+        if direct:
+            return direct
+        return str(os.getenv("PYTHON_ATS_INTERNAL_KEY", "")).strip()
 
     @property
     def has_gemini_key(self) -> bool:

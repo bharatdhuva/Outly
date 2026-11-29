@@ -11,7 +11,7 @@ export async function verifyDemoSession(req: AuthenticatedRequest, res: Response
   }
 
   try {
-    const user = await UserModel.findById(req.user.id).lean();
+    const user = await UserModel.findById(req.user.id).select("demoExpiresAt").lean();
     if (!user) {
       return res.status(401).json({
         error: "Demo session expired.",

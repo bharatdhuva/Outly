@@ -25,12 +25,14 @@ export async function connectDB(): Promise<boolean> {
 
   dbConnectionPromise = (async () => {
     try {
+      const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
       const connectOptions = {
         serverSelectionTimeoutMS: 5000,
         socketTimeoutMS: 30000,
+        maxIdleTimeMS: 60000,
         bufferCommands: false,
-        maxPoolSize: 1, // Optimized for serverless cold start and connection limits
-        minPoolSize: 1,
+        maxPoolSize: isServerless ? 10 : 25,
+        minPoolSize: isServerless ? 0 : 2,
       };
       await mongoose.connect(uri, connectOptions);
 
@@ -53,8 +55,8 @@ export async function connectDB(): Promise<boolean> {
         readyState: mongoose.connection.readyState,
       });
 
-      // Start a keep-alive interval to ping MongoDB every 10 minutes to prevent Atlas sleep
-      if (!(global as any).dbKeepAliveInterval) {
+      // Keep-alive interval applies to long-running servers only, not serverless Lambdas
+      if (!isServerless && !(global as any).dbKeepAliveInterval) {
         (global as any).dbKeepAliveInterval = setInterval(async () => {
           if (mongoose.connection.readyState === 1) {
             try {

@@ -21,6 +21,7 @@ import helmet from "helmet";
 import { sanitizeNoSql } from "../middleware/sanitize.js";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
 }));
@@ -53,7 +54,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use(sanitizeNoSql);
 
 // Instant Health check & wake-up route (bypasses blocking DB middleware to return instant 200 OK)
-app.get(["/health", "/api/auth/ping", "/auth/ping"], (_req, res) => {
+app.get(["/health", "/api/health", "/api/auth/ping", "/auth/ping"], (_req, res) => {
   connectDB().catch((err) => console.error("Background DB connect error during ping:", err));
   const dbStatus = mongoose.connection.readyState === 1 ? "connected" : "connecting";
   res.json({ status: "ok", database: dbStatus, timestamp: new Date() });
