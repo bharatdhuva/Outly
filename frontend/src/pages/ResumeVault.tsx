@@ -398,21 +398,12 @@ export default function ResumeVaultPage() {
   return (
     <div className="vault-page landing-style-page resume-workspace-page mx-auto w-full max-w-6xl px-3.5 sm:px-6 py-2.5 sm:py-8 space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-20 text-left font-sans">
       
-      {/* Top Header matching ResumeTailor & AtsScore */}
-      <div className="vault-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
+      {/* Top Header */}
+      <div className="vault-page-header flex items-center justify-between gap-4 text-left">
         <div className="vault-page-heading">
-          <div className="inline-flex items-center gap-2 mb-2">
-            <FolderArchive className="w-3.5 h-3.5 text-[#2DC08D]" />
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500">
-              Resume / Vault
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight mt-1.5">
+          <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">
             Resume Vault
           </h1>
-          <p className="text-xs sm:text-[13px] text-neutral-500 font-normal mt-0.5 sm:mt-1">
-            Every version of your resume in one place, ready to tailor for the next application.
-          </p>
         </div>
 
         <button
@@ -688,45 +679,42 @@ export default function ResumeVaultPage() {
 
               {/* Sub-tab Content Panel */}
               {activePreviewTab === "preview" ? (
-                /* Light gray container with PDF viewer or parsed document */
-                <div className="vault-preview-canvas bg-[#F5F5F7] rounded-[28px] border border-black/[0.06] p-4 sm:p-8 flex justify-center items-start min-h-[560px]">
-                  {isPdf && pdfUrl ? (
-                    <div className="vault-resume-paper w-full max-w-2xl bg-white shadow-[0_8px_32px_rgba(0,0,0,0.04)] border border-black/[0.06] rounded-[24px] overflow-hidden p-3 sm:p-6">
-                      <PdfViewer
-                        url={pdfUrl}
-                        filename={selectedResume.filename}
-                        maxHeight="max-h-[760px]"
-                        className="bg-transparent border-none p-0"
-                      />
+                isPdf && pdfUrl ? (
+                  <div className="vault-preview-canvas vault-single-block overflow-hidden">
+                    <PdfViewer
+                      url={pdfUrl}
+                      filename={selectedResume.filename}
+                      maxHeight="max-h-[760px]"
+                      className="bg-white border-0 p-0"
+                    />
+                  </div>
+                ) : (
+                  <div className="vault-preview-canvas vault-resume-paper vault-single-text-block w-full p-6 sm:p-10 font-sans text-left">
+                    {/* Centered Document Header */}
+                    <div className="text-center mb-6">
+                      <h3 className="text-xl sm:text-[22px] font-bold text-neutral-900 tracking-tight">
+                        {parsedDoc.name}
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-1 font-normal">
+                        {parsedDoc.subtitle}
+                      </p>
                     </div>
-                  ) : (
-                    <div className="vault-resume-paper bg-white shadow-[0_8px_32px_rgba(0,0,0,0.04)] border border-black/[0.06] rounded-[24px] w-full max-w-xl p-8 sm:p-12 font-sans text-left">
-                      {/* Centered Document Header */}
-                      <div className="text-center mb-6">
-                        <h3 className="text-xl sm:text-[22px] font-bold text-neutral-900 tracking-tight">
-                          {parsedDoc.name}
-                        </h3>
-                        <p className="text-xs text-neutral-500 mt-1 font-normal">
-                          {parsedDoc.subtitle}
-                        </p>
-                      </div>
 
-                      {/* Resume Document Sections */}
-                      <div className="space-y-5">
-                        {parsedDoc.sections.map((sec, idx) => (
-                          <div key={idx} className="space-y-1.5">
-                            <h4 className="text-[10px] font-semibold text-neutral-400 tracking-[0.16em] uppercase border-b border-neutral-100 pb-1">
-                              {sec.title}
-                            </h4>
-                            <div className="text-xs text-neutral-800 leading-relaxed whitespace-pre-line font-normal">
-                              {sec.content}
-                            </div>
+                    {/* Resume Document Sections */}
+                    <div className="space-y-5">
+                      {parsedDoc.sections.map((sec, idx) => (
+                        <div key={idx} className="space-y-1.5">
+                          <h4 className="text-[10px] font-semibold text-neutral-400 tracking-[0.16em] uppercase border-b border-neutral-100 pb-1">
+                            {sec.title}
+                          </h4>
+                          <div className="text-xs text-neutral-800 leading-relaxed whitespace-pre-line font-normal">
+                            {sec.content}
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )
               ) : (
                 /* Applications Tab Content */
                 <div className="vault-applications-panel bg-[#f4f4f3] rounded-xl border border-neutral-200/70 p-6 sm:p-10 min-h-[360px] flex flex-col justify-center">

@@ -184,19 +184,18 @@ export default function PdfViewer({
           if (!container) return;
 
           container.innerHTML = "";
-          const containerWidth = container.clientWidth > 0 ? container.clientWidth - 24 : 560;
+          const containerWidth = container.clientWidth > 0 ? container.clientWidth : 560;
 
           for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
             const page = await pdf.getPage(pageNum);
             const unscaledViewport = page.getViewport({ scale: 1.0 });
             const calculatedScale = containerWidth / unscaledViewport.width;
             const viewport = page.getViewport({
-              scale: Math.min(Math.max(calculatedScale, 0.75), 1.25),
+              scale: Math.min(Math.max(calculatedScale, 0.75), 1.35),
             });
 
             const canvas = document.createElement("canvas");
-            canvas.className =
-              "max-w-full h-auto shadow-md border border-neutral-200/80 rounded-md bg-white mb-4 transition-all hover:shadow-lg";
+            canvas.className = "max-w-full h-auto block bg-white mb-3 last:mb-0";
             canvas.height = viewport.height;
             canvas.width = viewport.width;
 
@@ -240,7 +239,7 @@ export default function PdfViewer({
   // Render plain text content only if provided and no file or url
   if (!file && !url && content) {
     return (
-      <div className="w-full bg-slate-50 border border-border rounded-xl p-6 overflow-auto max-h-[600px] text-left font-mono text-xs text-slate-700 whitespace-pre-wrap shadow-inner">
+      <div className="w-full bg-white p-5 overflow-y-auto max-h-[600px] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden text-left font-mono text-xs text-slate-700 whitespace-pre-wrap">
         {content}
       </div>
     );
@@ -248,7 +247,7 @@ export default function PdfViewer({
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col items-center justify-center bg-secondary/15 rounded-xl border border-border/60 p-2 overflow-hidden ${
+      className={`relative w-full flex flex-col bg-white ${
         className || ""
       }`}
     >
@@ -295,9 +294,9 @@ export default function PdfViewer({
       {/* Dynamic Canvas PDF Container */}
       <div
         ref={containerRef}
-        className={`w-full flex-1 flex flex-col items-center overflow-y-auto ${
+        className={`w-full overflow-y-auto overscroll-y-contain touch-pan-y ${
           maxHeight || "max-h-[760px]"
-        } custom-scrollbar p-2 ${
+        } [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&>canvas]:shrink-0 [&>canvas]:mx-auto p-0 ${
           loading || error || renderMode !== "canvas"
             ? "hidden"
             : "flex flex-col items-center"

@@ -634,19 +634,8 @@ export default function Applications() {
   return (
     <div className="tracker-page tracker-desktop-page landing-style-page mx-auto w-full max-w-7xl px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-24 text-left font-sans">
       {/* Top Header */}
-      <div className="tracker-desktop-header flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E0DBCF]">
-        <div>
-          <div className="hidden sm:inline-flex items-center gap-1.5 mb-1 text-primary">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-mono font-medium uppercase tracking-wider text-[#6B6760]">
-              Jobs / Tracker
-            </span>
-          </div>
-          <h1 className="text-3xl font-semibold text-[#1A1A1A] tracking-tight mt-1">Applications</h1>
-          <p className="text-xs text-[#6B6760] font-normal mt-1">
-            Drag cards between stages. {apps.length} application{apps.length === 1 ? "" : "s"} in progress.
-          </p>
-        </div>
+      <div className="tracker-desktop-header flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E0DBCF]">
+        <h1 className="text-2xl font-semibold text-[#1A1A1A] tracking-tight">Applications</h1>
 
         <div className="flex items-center gap-3">
           <div className="relative flex items-center">

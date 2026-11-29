@@ -5,11 +5,19 @@ export function BrandLogo({ className = "", to = "/" }: { className?: string; to
   return (
     <Link
       to={to}
-      className={`inline-flex items-center gap-[8px] no-underline select-none hover:opacity-80 transition-opacity duration-150 ${className}`}
+      className={`inline-flex items-center gap-[9px] no-underline select-none hover:opacity-80 transition-opacity duration-150 ${className}`}
       aria-label="Outly home"
     >
-      <Send size={20} strokeWidth={2} className="shrink-0 text-[#12A394]" />
-      <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', color: '#12A394', lineHeight: 1 }}>Outly</span>
+      <span
+        className="grid place-items-center w-[30px] h-[30px] rounded-[9px] text-white shrink-0"
+        style={{
+          background: "linear-gradient(135deg, #16b0a0 0%, #0d8579 100%)",
+          boxShadow: "0 3px 10px rgba(17, 155, 141, 0.28)",
+        }}
+      >
+        <Send size={15} strokeWidth={2} />
+      </span>
+      <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, letterSpacing: '-0.03em', color: '#151716', lineHeight: 1 }}>Outly</span>
     </Link>
   );
 }

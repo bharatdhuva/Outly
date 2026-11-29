@@ -752,13 +752,7 @@ export default function ResumeTailorPage() {
         {/* Top Header */}
         <div className="tailor-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
           <div className="tailor-job-context">
-            <div className="inline-flex items-center gap-2 mb-2">
-              <Target className="w-3.5 h-3.5 text-primary" />
-              <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500">
-                Resume / Tailor
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mt-1.5">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
               {jobInfo.title}
             </h1>
             <p className="text-[13px] text-muted-foreground font-medium mt-1">
@@ -910,21 +904,10 @@ export default function ResumeTailorPage() {
     <div className="tailor-page tailor-editor-page landing-style-page resume-workspace-page mx-auto w-full max-w-6xl px-3.5 sm:px-6 py-2.5 sm:py-8 space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-20 text-left font-sans">
       
       {/* Top Header */}
-      <div className="tailor-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
-        <div>
-          <div className="inline-flex items-center gap-2 mb-2">
-            <Target className="w-3.5 h-3.5 text-primary" />
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500">
-              Resume / Tailor
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight mt-1.5">
-            Tailor your resume for a role
-          </h1>
-          <p className="text-xs sm:text-[13px] text-neutral-500 font-normal mt-0.5 sm:mt-1">
-            Paste the job description and add your resume. We'll rewrite it around the role's keywords.
-          </p>
-        </div>
+      <div className="tailor-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+        <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">
+          Tailor Resume
+        </h1>
 
         {tailoredResult && (
           <button
@@ -942,9 +925,8 @@ export default function ResumeTailorPage() {
         {/* Left Column: 01 Job description */}
         <div className="tailor-input-column space-y-2 flex flex-col">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-neutral-900 flex items-center gap-1.5">
-              <span className="font-mono text-neutral-400 font-normal">01</span>
-              <span>Job description</span>
+            <h2 className="text-xs font-semibold text-neutral-900">
+              Job description
             </h2>
             <div className="flex items-center gap-1.5">
               {jobDesc.trim().length > 0 && (
@@ -985,37 +967,31 @@ export default function ResumeTailorPage() {
             </div>
           </div>
 
-          <div className="tailor-field-card rounded-[24px] sm:rounded-[28px] border border-black/[0.06] bg-white p-3 sm:p-4 h-[170px] sm:h-[460px] shadow-[0_4px_24px_rgba(0,0,0,0.025)] flex flex-col transition-all">
-            <div className="flex-1 w-full bg-[#f8f8f6] border border-black/[0.04] rounded-[18px] sm:rounded-[22px] p-4 sm:p-5 flex flex-col transition-all focus-within:border-black/20 focus-within:bg-[#fbfbf9] focus-within:ring-2 focus-within:ring-black/[0.02]">
-              <textarea
-                ref={jdTextareaRef}
-                className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none font-mono"
-                placeholder="Paste the job description here..."
-                value={jobDesc}
-                onChange={(e) => setJobDesc(e.target.value)}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
-                    e.currentTarget.select();
-                  }
-                }}
-              />
-            </div>
+          <div className="tailor-field-card flex flex-col">
+            <textarea
+              ref={jdTextareaRef}
+              className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              placeholder="Paste the job description here..."
+              value={jobDesc}
+              onChange={(e) => setJobDesc(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
+                  e.currentTarget.select();
+                }
+              }}
+            />
           </div>
         </div>
 
         {/* Right Column: 02 Your resume */}
         <div className="tailor-input-column space-y-2 flex flex-col">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-zinc-900 flex items-center gap-1.5">
-              <span className="font-mono text-zinc-400 font-normal">02</span>
-              <span>Your resume</span>
+            <h2 className="text-xs font-semibold text-zinc-900">
+              Your resume
             </h2>
-            <span className="text-[11px] font-mono text-zinc-400">
-              PDF, DOCX, TXT · 5 MB
-            </span>
           </div>
 
-          <div className="tailor-field-card rounded-[24px] sm:rounded-[28px] border border-black/[0.06] bg-white p-3 sm:p-4 min-h-[170px] sm:h-[460px] shadow-[0_4px_24px_rgba(0,0,0,0.025)] flex flex-col">
+          <div className="tailor-field-card tailor-resume-card flex flex-col overflow-hidden">
             <input
               type="file"
               ref={fileInputRef}
@@ -1041,7 +1017,7 @@ export default function ResumeTailorPage() {
               </div>
             ) : !resumeFile && selectedVaultId === "custom" ? (
               isLimitExceeded ? (
-                <div className="flex-1 border border-dashed border-neutral-200 rounded-[18px] sm:rounded-[22px] bg-[#f8f8f6]/70 flex flex-col items-center justify-center p-6 text-center select-none">
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none">
                   <Lock className="w-6 h-6 text-neutral-400 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-neutral-800">Limit Reached{countdownText ? ` · Unlocks in ${countdownText}` : " (3/3)"}</p>
                   <p className="text-[11px] text-neutral-500 max-w-xs mx-auto mt-1 mb-3">
@@ -1061,8 +1037,8 @@ export default function ResumeTailorPage() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className={`border border-dashed rounded-[18px] sm:rounded-[22px] flex-1 flex flex-col items-center justify-center text-center p-6 transition-colors cursor-pointer ${
-                    isDragging ? "border-neutral-900 bg-neutral-100/70" : "border-neutral-200/90 bg-[#f8f8f6]/70 hover:border-neutral-400 hover:bg-[#f8f8f6]"
+                  className={`flex-1 flex flex-col items-center justify-center text-center p-6 transition-colors cursor-pointer ${
+                    isDragging ? "bg-neutral-100/70" : "hover:bg-[#fafaf8]"
                   }`}
                 >
                   <p className="text-xl sm:text-2xl font-normal text-neutral-800">
@@ -1091,9 +1067,9 @@ export default function ResumeTailorPage() {
                 </div>
               )
             ) : (
-              /* Resume Preview / Uploaded state */
+              /* Single-block Resume Preview */
               <div className="flex-1 flex flex-col min-h-0">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-neutral-100 gap-2">
+                <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-black/[0.06] gap-2">
                   <span className="truncate text-xs font-medium text-neutral-800 flex items-center gap-1.5 min-w-0">
                     <FileText className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                     <span className="truncate">{resumeFile ? resumeFile.name : (resumes.find(r => String(r.id) === selectedVaultId)?.label || "Vault Resume")}</span>
@@ -1155,7 +1131,7 @@ export default function ResumeTailorPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto rounded-[18px] sm:rounded-[22px] border border-black/[0.04] bg-[#f8f8f6] p-4">
+                <div className="flex-1 min-h-0 overflow-y-auto bg-white">
                   {isValidResume === false ? (
                     <div className="flex flex-col items-center justify-center p-4 text-center h-full">
                       <AlertCircle className="w-6 h-6 text-amber-600 mb-2" />
@@ -1165,11 +1141,11 @@ export default function ResumeTailorPage() {
                       </p>
                     </div>
                   ) : resumeFile && (resumeFile.type.toLowerCase().includes("pdf") || resumeFile.name.toLowerCase().endsWith(".pdf")) ? (
-                    <PdfViewer file={resumeFile} />
+                    <PdfViewer file={resumeFile} maxHeight="max-h-[385px]" />
                   ) : !resumeFile && resumes.find(r => String(r.id) === selectedVaultId)?.filename.toLowerCase().endsWith(".pdf") ? (
-                    <PdfViewer url={api.resume.getFileUrl(selectedVaultId)} />
+                    <PdfViewer url={api.resume.getFileUrl(selectedVaultId)} maxHeight="max-h-[385px]" />
                   ) : (
-                    <pre className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-neutral-700">
+                    <pre className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-neutral-700 p-4">
                       {resumeText}
                     </pre>
                   )}
@@ -1177,40 +1153,40 @@ export default function ResumeTailorPage() {
               </div>
             )}
           </div>
+
+          <div className="tailor-inline-cta">
+            <button
+              onClick={handleTailor}
+              disabled={tailoring || !resumeText || !jobDesc.trim() || isValidResume === false}
+              className="resume-primary-action w-full justify-center text-white text-xs font-semibold px-6 py-3 rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 active:scale-95"
+            >
+              {tailoring ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Tailoring{tailoringDots}
+                </>
+              ) : (
+                <>
+                  Tailor resume <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Bottom Action Area */}
-      <div className="tailor-action-row flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-        <p className="text-xs text-neutral-500">
-          {!jobDesc.trim() && !resumeText
-            ? "Paste the job description and add your resume to continue."
-            : !jobDesc.trim()
-            ? "Paste the target job description to continue."
-            : !resumeText
-            ? "Add your resume to continue."
-            : isValidResume === false
-            ? "Please provide a valid resume file to continue."
-            : "Ready to tailor your resume."}
-        </p>
-
-        <button
-          onClick={handleTailor}
-          disabled={tailoring || !resumeText || !jobDesc.trim() || isValidResume === false}
-          className="resume-primary-action self-end sm:self-auto bg-[#111111] hover:bg-black disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed text-white text-xs font-semibold px-6 py-3 rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 shadow-sm active:scale-95"
-        >
-          {tailoring ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Tailoring{tailoringDots}
-            </>
-          ) : (
-            <>
-              Tailor resume <ArrowRight className="w-3.5 h-3.5" />
-            </>
-          )}
-        </button>
-      </div>
+      {/* Subtle helper note below input columns */}
+      <p className="text-xs text-neutral-500 pt-1">
+        {!jobDesc.trim() && !resumeText
+          ? "Paste the job description and add your resume to continue."
+          : !jobDesc.trim()
+          ? "Paste the target job description to continue."
+          : !resumeText
+          ? "Add your resume to continue."
+          : isValidResume === false
+          ? "Please provide a valid resume file to continue."
+          : "Ready to tailor your resume."}
+      </p>
 
       {/* TAILORING ANIMATED PROGRESS LOADER CARD */}
       {tailoring && (

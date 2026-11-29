@@ -296,19 +296,33 @@
 }
 
 .tailor-field-card {
-  min-height: 400px;
-  height: 440px;
-  padding: 16px;
-  border-color: var(--tailor-line);
-  border-radius: 28px;
-  box-shadow: 0 2px 5px rgba(25, 26, 24, .025), 0 12px 30px rgba(25, 26, 24, .03);
+  min-height: 360px;
+  height: 430px;
+  padding: 16px 18px;
+  border: 1px solid var(--tailor-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.tailor-resume-card {
+  padding: 0;
 }
 
 .tailor-field-card textarea {
   color: #343831;
+  background: transparent !important;
   font-family: inherit;
   font-size: 13px;
   line-height: 1.65;
+}
+
+.tailor-inline-cta {
+  padding-top: 4px;
+}
+
+.tailor-inline-cta > button {
+  min-height: 44px;
 }
 
 .tailor-action-row {
@@ -339,8 +353,15 @@
   }
 
   .tailor-field-card {
-    height: 320px;
+    height: 300px;
+    min-height: 240px;
+  }
+
+  .tailor-resume-card {
+    height: auto;
     min-height: 260px;
+    max-height: 460px;
+    padding: 0;
   }
 
   .tailor-keyword-panel {
@@ -443,9 +464,16 @@
   }
 
   .tailor-field-card {
-    height: 270px;
-    min-height: 240px;
-    padding: 16px;
+    height: 250px;
+    min-height: 210px;
+    padding: 14px;
+  }
+
+  .tailor-resume-card {
+    height: auto;
+    min-height: 230px;
+    max-height: 430px;
+    padding: 0;
   }
 
   .tailor-action-row {

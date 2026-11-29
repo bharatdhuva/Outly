@@ -580,24 +580,13 @@ export default function ColdMailPage() {
       {/* ─── MAIN CONTENT CONTAINER (MATCHING RESUME VAULT & JOB SEARCH) ─── */}
       <div className="cold-mail-page workspace-refresh-page landing-style-page mx-auto w-full max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6 animate-fade-in pb-20 text-left font-sans min-w-0 max-w-full">
 
-        {/* Top Header matching ResumeVault, JobSearch, AtsScore & ResumeTailor */}
-        <div className="workspace-page-header cold-mail-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
-          <div>
-            <div className="inline-flex items-center gap-2 mb-2">
-              <Mail className="w-3.5 h-3.5 text-[#2DC08D]" />
-              <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500">
-                Tools / Cold Mail
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight mt-1.5">
-              Cold Mail Outreach
-            </h1>
-            <p className="text-[13px] text-neutral-500 font-normal mt-1 max-w-2xl">
-              Generate personalized recruiter outreach, research company profiles, and automate follow-up sequences.
-            </p>
-          </div>
+        {/* Top Header */}
+        <div className="workspace-page-header cold-mail-header flex flex-nowrap items-center justify-between gap-3 sm:gap-4 text-left">
+          <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight whitespace-nowrap shrink-0">
+            Cold Mail
+          </h1>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-end gap-2.5 shrink-0 ml-auto">
             <input
               ref={fileInputRef}
               type="file"
@@ -610,9 +599,9 @@ export default function ColdMailPage() {
               <DialogTrigger asChild>
                 <button
                   type="button"
-                  className="workspace-primary-action self-start inline-flex items-center justify-center gap-1.5 bg-[#111111] hover:bg-black text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium transition-all shadow-sm shrink-0 cursor-pointer"
+                  className="workspace-primary-action inline-flex items-center justify-center gap-1.5 bg-[#111111] hover:bg-black text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-[13px] font-medium transition-all shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-white" />
+                  <Plus className="w-4 h-4 text-white shrink-0" />
                   <span>Add Company Data</span>
                 </button>
               </DialogTrigger>

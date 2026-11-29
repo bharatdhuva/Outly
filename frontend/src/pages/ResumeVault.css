@@ -155,19 +155,25 @@
 .vault-applications-panel,
 .vault-empty-state {
   border: 1px solid var(--vault-line);
-  border-radius: 18px;
-  background: #f6f6f3;
+  border-radius: 16px;
+  background: #f8f8f6;
 }
 
 .vault-preview-canvas {
-  min-height: 520px;
-  padding: 18px;
+  min-height: 460px;
+  padding: 0;
+  background: #fff;
 }
 
-.vault-resume-paper {
-  border-color: var(--vault-line);
-  border-radius: 17px;
-  box-shadow: 0 2px 12px rgba(25, 26, 24, .05);
+.vault-single-block {
+  min-height: 0;
+  padding: 0;
+  background: #fff;
+}
+
+.vault-single-text-block {
+  max-width: 100%;
+  box-shadow: none;
 }
 
 .vault-resume-paper h3 {
@@ -202,7 +208,7 @@
   }
 
   .vault-preview-canvas {
-    min-height: 460px;
+    min-height: 0;
   }
 }
 
@@ -280,13 +286,13 @@
   }
 
   .vault-preview-canvas {
-    min-height: 380px;
-    padding: 10px;
-    border-radius: 15px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 14px;
   }
 
-  .vault-resume-paper {
-    border-radius: 13px;
+  .vault-single-text-block {
+    border-radius: 14px;
     padding: 18px;
   }
 

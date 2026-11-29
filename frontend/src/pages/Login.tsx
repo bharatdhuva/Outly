@@ -17,7 +17,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { usePageTransition } from "../components/PageTransition";
 import { prefetchOnIdle } from "@/lib/prefetch";
 import { m, AnimatePresence } from "motion/react";
-import { ChevronRight, Send, AlertCircle } from "lucide-react";
+import { ChevronRight, Send, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { useToast } from "../hooks/use-toast";
@@ -43,24 +43,29 @@ function LoginBrand() {
 
 // ─── Promo slides ─────────────────────────────────────────────────────────────
 interface Slide {
+  badge: string;
   title: string;
   subtitle: string;
 }
 
 const slides: Slide[] = [
   {
+    badge: "ATS Optimizer",
     title: "Your resume, perfectly matched.",
     subtitle: "Score and tailor your resume to hit 95%+ ATS compatibility for any job description.",
   },
   {
+    badge: "Cold Outreach",
     title: "Your outreach, on autopilot.",
     subtitle: "Find target recruiters and draft personalized cold emails that sound exactly like you.",
   },
   {
+    badge: "Career Hub",
     title: "Your career, already sorted.",
     subtitle: "One dashboard to track applications, outreach queue, and daily interview prep.",
   },
   {
+    badge: "Interview Prep",
     title: "Your interviews, fully scheduled.",
     subtitle: "Coordinate with hiring managers and land your next offer faster.",
   },
@@ -156,6 +161,7 @@ export default function Login() {
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
 
@@ -435,7 +441,7 @@ export default function Login() {
 
       {/* ── LEFT PANEL ── */}
       <div
-        className="login-left hidden lg:flex w-1/2 flex-col justify-between p-14 xl:p-16 sticky top-0 h-[100dvh] shrink-0 select-none overflow-hidden"
+        className="login-left hidden lg:flex w-1/2 flex-col justify-between p-14 xl:p-16 sticky top-0 shrink-0 select-none overflow-hidden"
         onMouseEnter={handleBotPointerEnter}
         onMouseMove={handleBotPointerMove}
         onMouseLeave={resetBotEyes}
@@ -463,6 +469,10 @@ export default function Login() {
                 animate="center"
                 exit="exit"
               >
+                <span className="login-promo-badge">
+                  <span className="login-promo-badge-dot" aria-hidden="true" />
+                  {slides[activeSlide].badge}
+                </span>
                 <h2 className="text-[42px] xl:text-[48px] font-medium tracking-tight leading-[1.18] text-[#1A1A1A] mb-4">
                   {slides[activeSlide].title}
                 </h2>
@@ -501,16 +511,31 @@ export default function Login() {
       </div>
 
       {/* ── RIGHT PANEL ── */}
-      <div className="login-right w-full lg:w-1/2 flex flex-col justify-center items-center min-h-[100dvh] p-6 lg:px-10 lg:py-5">
+      <div className="login-right w-full lg:w-1/2 flex flex-col justify-center items-center min-h-[100dvh] lg:min-h-0 p-6 lg:px-10 lg:py-5">
         <div className="w-full max-w-[400px] flex flex-col">
-          {/* Mobile logo */}
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="login-right-brand flex items-center mb-8 cursor-pointer bg-transparent border-none p-0 self-start"
-          >
-            <LoginBrand />
-          </button>
+          {/* Top bar: logo + back to home */}
+          <div className="login-right-topbar flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="login-right-brand flex items-center cursor-pointer bg-transparent border-none p-0"
+            >
+              <LoginBrand />
+            </button>
+
+            <m.button
+              type="button"
+              onClick={() => navigateTo("/")}
+              className="inline-flex items-center gap-1.5 text-[13px] text-[#8E8B84] hover:text-[#1A1A1A] transition-colors duration-150 cursor-pointer bg-transparent border-none min-h-[30px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
+              whileHover={{ x: -2 }}
+              transition={{ duration: dur.fast, ease: ease.out }}
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 14 14" fill="none">
+                <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Back to home</span>
+            </m.button>
+          </div>
 
           {/* Heading */}
           <div className="login-heading-wrap mb-4">
@@ -580,7 +605,32 @@ export default function Login() {
                 )}
               </AnimatePresence>
               <label className="login-field"><span>Email</span><input type="email" name="email" autoComplete="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" maxLength={254} required /></label>
-              <label className="login-field"><span>Password</span><input type="password" name="password" autoComplete={isSignUp ? "new-password" : "current-password"} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder={isSignUp ? "At least 8 characters" : "Your password"} minLength={isSignUp ? 8 : undefined} maxLength={128} required /></label>
+              <label className="login-field">
+                <span>Password</span>
+                <div className="login-password-wrap relative flex items-center w-full">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder={isSignUp ? "At least 8 characters" : "Your password"}
+                    minLength={isSignUp ? 8 : undefined}
+                    maxLength={128}
+                    className="pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="login-password-toggle absolute right-2.5 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-7 h-7 rounded-md bg-transparent border-0 text-[#8a8981] hover:text-[#1c1d19] cursor-pointer"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </label>
               {authError && <p className="login-auth-error" role="alert">{authError}</p>}
               <button type="submit" disabled={isDisabled} className="login-submit-button">
                 {isAuthLoading ? <><Spinner size={17} /><span>{isSignUp ? "Creating account…" : "Signing in…"}</span></> : (isSignUp ? "Create account" : "Sign in with email")}
@@ -601,7 +651,7 @@ export default function Login() {
                 disabled={isDisabled}
                 whileTap={isDisabled ? {} : { scale: 0.97 }}
                 transition={{ duration: dur.instant }}
-                className="login-demo-button w-full min-h-[38px] rounded-full text-[14px] font-medium flex items-center justify-center gap-2 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="login-demo-button w-full min-h-[40px] rounded-full text-[13.5px] font-medium flex items-center justify-center gap-2 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {isDemoLoading ? (
                   <>
@@ -615,9 +665,6 @@ export default function Login() {
                   </>
                 )}
               </m.button>
-              <p className="text-center text-[11.5px] text-[#B0ADA9] mt-1 select-none">
-                No account · 1 free session · 25 minutes
-              </p>
             </div>
 
             {/* Error state */}
@@ -638,21 +685,6 @@ export default function Login() {
               )}
             </AnimatePresence>
           </div>
-
-          {/* Back to home */}
-          <m.button
-            type="button"
-            onClick={() => navigateTo("/")}
-            className="inline-flex items-center gap-1.5 text-[13px] text-[#B0ADA9] hover:text-[#1A1A1A] transition-colors duration-150 mt-3 self-center cursor-pointer bg-transparent border-none min-h-[34px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
-            whileHover={{ x: -2 }}
-            transition={{ duration: dur.fast, ease: ease.out }}
-          >
-            <svg className="w-3.5 h-3.5" viewBox="0 0 14 14" fill="none">
-              <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>Back to home</span>
-          </m.button>
-
         </div>
       </div>
 

@@ -352,22 +352,11 @@ export default function JobSearchPage() {
   return (
     <div className="job-finder-page workspace-refresh-page landing-style-page mx-auto w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-8 space-y-6 animate-fade-in pb-20 text-left font-sans">
       
-      {/* Top Header matching ResumeVault, Applications, AtsScore & ResumeTailor */}
-      <div className="workspace-page-header job-finder-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
-        <div>
-          <div className="hidden sm:inline-flex items-center gap-2 mb-1">
-            <Search className="w-3.5 h-3.5 text-[#2DC08D]" />
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.22em] text-neutral-500">
-              Jobs / Search
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight mt-1.5">
-            Job Search
-          </h1>
-          <p className="text-[13px] text-neutral-500 font-normal mt-1 max-w-3xl">
-            Search live across LinkedIn, Wellfound, Naukri, and top platforms. One-click track positions straight into your visual Kanban pipeline.
-          </p>
-        </div>
+      {/* Top Header */}
+      <div className="workspace-page-header job-finder-header flex items-center justify-between gap-4 text-left">
+        <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">
+          Job Search
+        </h1>
       </div>
 
       {/* Job Portals Horizontal Marquee */}

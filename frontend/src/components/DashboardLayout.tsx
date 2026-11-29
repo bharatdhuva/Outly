@@ -4,6 +4,7 @@ import { dur, ease } from "@/lib/motion-tokens";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import defaultAvatarImg from "@/assets/default-avatar.jpg";
 import {
   ScrollText,
   Settings as SettingsIcon,
@@ -301,39 +302,35 @@ function PlanStatusAvatar({
     setImgError(false);
   }, [profilePic]);
 
-  // If profilePic exists, is not the generic default placeholder, and hasn't errored
-  const isDefaultPlaceholder =
-    typeof profilePic === "string" && profilePic.includes("default-user=");
-  const showImage = Boolean(profilePic && !isDefaultPlaceholder && !imgError);
+  const isStockOrPlaceholder =
+    typeof profilePic === "string" &&
+    (profilePic.includes("default-user=") ||
+      profilePic.includes("unsplash.com") ||
+      profilePic.includes("pravatar") ||
+      profilePic.includes("dicebear"));
+  const showImage = Boolean(profilePic && !isStockOrPlaceholder && !imgError);
+  const avatarSrc = showImage ? profilePic! : defaultAvatarImg;
 
   return (
     <div
-      className={`relative ${sizeClass} rounded-full overflow-hidden shrink-0 select-none bg-neutral-200 flex items-center justify-center`}
+      className={`relative ${sizeClass} rounded-full overflow-hidden shrink-0 select-none flex items-center justify-center ring-1 ring-black/[0.08] bg-[#e8f3f0] text-[#151716] font-semibold tracking-tight`}
     >
-      {showImage ? (
-        <img
-          src={profilePic!}
-          alt={fullName}
-          referrerPolicy="no-referrer"
-          className="h-full w-full rounded-full object-cover block"
-          loading="eager"
-          decoding="sync"
-          onError={() => setImgError(true)}
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center rounded-full bg-[#1A1A1A] text-white font-semibold">
-          {initials}
-        </div>
-      )}
+      <img
+        src={avatarSrc}
+        alt={fullName || initials}
+        referrerPolicy="no-referrer"
+        className="h-full w-full rounded-full object-cover block"
+        loading="eager"
+        decoding="sync"
+        onError={() => setImgError(true)}
+      />
     </div>
   );
 }
 
 function ProfileDropdownMenu({
   isPremium,
-  profilePic,
   fullName,
-  initials,
   userEmail,
   isDemo,
   onClose,
@@ -352,6 +349,8 @@ function ProfileDropdownMenu({
   onLogout: () => void;
   onLockedFeature: (feature: string) => void;
 }) {
+  const planLabel = isDemo ? "Demo" : isPremium ? "Pro" : "Free";
+
   return (
     <m.div
       variants={popoverVariants}
@@ -359,89 +358,37 @@ function ProfileDropdownMenu({
       animate="visible"
       exit="exit"
       style={{ transformOrigin: "top right", backgroundColor: "#ffffff" }}
-      className="absolute right-0 top-full mt-2 w-[240px] sm:w-[264px] rounded-2xl bg-white border border-neutral-200/90 font-sans shadow-[0_16px_36px_-6px_rgba(20,25,30,0.18),0_2px_6px_rgba(0,0,0,0.06)] z-[150] p-1.5 sm:p-2 overflow-hidden select-none"
+      className="absolute right-0 top-full mt-2 w-[224px] rounded-xl bg-white border border-black/[0.08] font-sans shadow-[0_12px_32px_-8px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] z-[150] p-1.5 overflow-hidden select-none"
     >
-      {/* ─── USER PROFILE CARD HEADER ─── */}
-      <div className="p-2 sm:p-2.5 rounded-xl bg-[#FAF9F5] border border-black/[0.04]">
-        <div className="flex items-center gap-2.5">
-          <PlanStatusAvatar
-            isPremium={isPremium}
-            profilePic={profilePic}
-            fullName={fullName}
-            initials={initials}
-            sizeClass="h-8 w-8 sm:h-9 sm:w-9 text-[11px]"
-          />
-          <div className="flex-1 min-w-0">
-            <div className="text-[12px] sm:text-[13px] font-bold text-neutral-900 truncate tracking-tight">
-              {fullName}
-            </div>
-            {userEmail && userEmail !== "anonymous" && (
-              <div className="text-[10px] sm:text-[11px] text-neutral-500 font-normal truncate mt-0.5">
-                {userEmail}
-              </div>
-            )}
+      <div className="px-2.5 py-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold text-[#151716] truncate leading-tight">
+            {fullName}
+          </div>
+          <div className="text-[11.5px] text-[#77776f] truncate mt-0.5">
+            {userEmail && userEmail !== "anonymous" ? userEmail : "Guest session"}
           </div>
         </div>
-
-        {/* PRO STATUS / UPGRADE PILL */}
-        {isDemo ? (
-          <div className="mt-2 flex items-center justify-between px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800">
-            <div className="flex items-center gap-1.5">
-              <Zap className="h-3 w-3 fill-amber-500 text-amber-500" />
-              <span className="text-[9.5px] font-bold uppercase tracking-wider">Demo Account</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onLockedFeature("Upgrading to Pro");
-              }}
-              className="text-[10px] font-bold text-amber-700 hover:text-amber-900 underline underline-offset-2 cursor-pointer"
-            >
-              Upgrade
-            </button>
-          </div>
-        ) : isPremium ? (
-          <div className="mt-2 flex items-center justify-between px-2 py-1 rounded-lg bg-[#12A394]/10 border border-[#12A394]/20 text-[#12A394] select-none">
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3 w-3 text-[#12A394]" />
-              <span className="text-[9.5px] font-bold uppercase tracking-wider">Cloud Pro Active</span>
-            </div>
-            <span className="text-[9px] font-semibold text-[#12A394]/80">Unlimited</span>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onNavigate("/pricing");
-            }}
-            className="mt-2 w-full flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#12A394] hover:bg-[#0E8A7D] text-white transition-colors shadow-xs cursor-pointer group"
-          >
-            <div className="flex items-center gap-1.5">
-              <Zap className="h-3 w-3 fill-white text-white" />
-              <span className="text-[10.5px] font-bold">Upgrade to Pro</span>
-            </div>
-            <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        )}
+        <span className="shrink-0 text-[10.5px] font-medium px-1.5 py-0.5 rounded-md bg-[#f3f3f2] text-[#4d4e48]">
+          {planLabel}
+        </span>
       </div>
 
-      {/* ─── ACTION MENU ITEMS ─── */}
-      <div className="mt-1 space-y-0.5">
+      <div className="h-px bg-black/[0.06] my-1" />
+
+      <div className="space-y-0.5">
         <button
           type="button"
           onClick={() => {
             onClose();
             onNavigate("/pricing");
           }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors cursor-pointer group"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#2c2c2a] hover:bg-[#f3f3f2] hover:text-[#151716] transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#12A394]" />
-            <span>Pricing &amp; Plans</span>
-          </div>
-          <span className="text-[10px] text-neutral-400 font-mono group-hover:text-neutral-600">₹9/mo</span>
+          <span>{isPremium ? "Manage plan" : "Upgrade to Pro"}</span>
+          {!isPremium && (
+            <span className="text-[11px] font-medium text-[#12a394]">Pro</span>
+          )}
         </button>
 
         <button
@@ -454,13 +401,13 @@ function ProfileDropdownMenu({
               onNavigate("/settings");
             }
           }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#2c2c2a] hover:bg-[#f3f3f2] hover:text-[#151716] transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-2">
-            <SettingsIcon className="h-3.5 w-3.5 text-neutral-500" />
+          <span className="flex items-center gap-2">
+            <SettingsIcon className="h-3.5 w-3.5 text-[#77776f]" />
             <span>Settings</span>
-          </div>
-          {isDemo && <Lock className="h-3 w-3 text-amber-600/70" />}
+          </span>
+          {isDemo && <Lock className="h-3 w-3 text-[#9b9a91]" />}
         </button>
 
         <button
@@ -469,29 +416,25 @@ function ProfileDropdownMenu({
             onClose();
             onNavigate("/support");
           }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#2c2c2a] hover:bg-[#f3f3f2] hover:text-[#151716] transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-2">
-            <HelpCircle className="h-3.5 w-3.5 text-neutral-500" />
-            <span>Support &amp; Help</span>
-          </div>
+          <HelpCircle className="h-3.5 w-3.5 text-[#77776f]" />
+          <span>Support</span>
         </button>
       </div>
 
-      {/* ─── DIVIDER ─── */}
-      <div className="h-px bg-neutral-200/80 my-1 mx-1" />
+      <div className="h-px bg-black/[0.06] my-1" />
 
-      {/* ─── LOGOUT ─── */}
       <button
         type="button"
         onClick={() => {
           onClose();
           onLogout();
         }}
-        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-semibold text-rose-600 hover:bg-rose-50/80 hover:text-rose-700 transition-colors cursor-pointer"
+        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium text-[#b42318] hover:bg-red-50/70 transition-colors cursor-pointer"
       >
-        <LogOut className="h-3.5 w-3.5 text-rose-500" />
-        <span>Sign Out</span>
+        <LogOut className="h-3.5 w-3.5" />
+        <span>Sign out</span>
       </button>
     </m.div>
   );
@@ -1065,11 +1008,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className="flex h-full items-center gap-10 lg:gap-12">
               <Link
                 to="/onboarding"
-                className="inline-flex items-center gap-[8px] no-underline select-none hover:opacity-80 transition-opacity duration-150 shrink-0"
+                className="inline-flex items-center gap-[9px] no-underline select-none hover:opacity-80 transition-opacity duration-150 shrink-0"
                 aria-label="Outly home"
               >
-                <Send size={20} strokeWidth={2} className="shrink-0 text-[#12A394]" />
-                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', color: '#12A394', lineHeight: 1 }}>Outly</span>
+                <span
+                  className="grid place-items-center w-[30px] h-[30px] rounded-[9px] text-white shrink-0"
+                  style={{
+                    background: "linear-gradient(135deg, #16b0a0 0%, #0d8579 100%)",
+                    boxShadow: "0 3px 10px rgba(17, 155, 141, 0.28)",
+                  }}
+                >
+                  <Send size={15} strokeWidth={2} />
+                </span>
+                <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, letterSpacing: '-0.03em', color: '#151716', lineHeight: 1 }}>Outly</span>
               </Link>
 
               {/* Middle: Primary navigation */}
@@ -1131,21 +1082,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             {/* Right Side: Profile initials & Logout CTA */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
 
-              {/* Demo Mode Compact Clock SVG Icon with Popover */}
+              {/* Demo Session Countdown Pill with Popover */}
               {isDemo && (
                 <div className="relative shrink-0" ref={demoTimerRef}>
                   <button
                     type="button"
                     onClick={() => setDemoTimerOpen(prev => !prev)}
-                    className="relative p-2 text-[#12A394] hover:text-[#0E8A7D] active:scale-90 transition-all outline-none rounded-full bg-[#12A394]/10 hover:bg-[#12A394]/15 border border-[#12A394]/20 cursor-pointer flex items-center justify-center shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[#555550] hover:text-[#151716] hover:bg-black/[0.04] font-mono tabular-nums text-[12px] font-medium transition-colors cursor-pointer"
                     aria-label="Demo Session Timer"
-                    title={`Guest Demo Mode: ${demoCountdown} remaining. Click for details.`}
+                    title={`Demo session: ${demoCountdown} remaining`}
                   >
-                    <Clock className="w-[18px] h-[18px]" strokeWidth={2.2} />
-                    <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#12A394] opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#12A394]" />
-                    </span>
+                    <Clock className="w-3.5 h-3.5 text-[#77776f] shrink-0" strokeWidth={1.75} />
+                    <span>{demoCountdown}</span>
                   </button>
 
                   <AnimatePresence>
@@ -1156,65 +1104,46 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         animate="visible"
                         exit="exit"
                         style={{ transformOrigin: "top right" }}
-                        className="absolute right-[-48px] sm:right-0 top-full mt-2.5 w-[285px] sm:w-[310px] rounded-2xl bg-white border border-[#E8E2D5] font-sans shadow-xl z-[130] p-4 text-left select-none"
+                        className="absolute right-[-48px] sm:right-0 top-full mt-2 w-[264px] rounded-xl bg-white border border-black/[0.08] font-sans shadow-[0_12px_32px_-8px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] z-[130] p-3.5 text-left select-none"
                       >
-                        {/* Header */}
-                        <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-[#12A394]/10 text-[#12A394] flex items-center justify-center">
-                              <Clock className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <span className="text-[12.5px] font-bold text-[#171717] block leading-none">Guest Demo</span>
-                              <span className="text-[10px] text-[#888] font-medium leading-tight">25-min session</span>
-                            </div>
-                          </div>
-                          <span className="font-mono text-[11px] font-bold text-[#12A394] bg-[#12A394]/10 border border-[#12A394]/20 px-2.5 py-0.5 rounded-full">
-                            {demoCountdown} left
+                        <div className="flex items-center justify-between">
+                          <span className="text-[12.5px] font-semibold text-[#151716]">Demo session</span>
+                          <span className="font-mono tabular-nums text-[11.5px] font-medium text-[#0b8a7d]">
+                            {demoCountdown}
                           </span>
                         </div>
 
-                        {/* Progress Bar & Details */}
-                        <div className="py-3">
-                          <div className="flex items-center justify-between text-[11px] text-[#6B6B66] mb-1.5 font-medium">
-                            <span>Time remaining</span>
-                            <span className="font-mono text-[#171717] font-semibold">{demoCountdown}</span>
-                          </div>
-                          <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-[#12A394] rounded-full transition-all duration-1000"
-                              style={{
-                                width: `${demoTimeLeft !== null ? Math.max(0, Math.min(100, Math.round((demoTimeLeft / (25 * 60)) * 100))) : 100}%`
-                              }}
-                            />
-                          </div>
-                          <p className="text-[11.5px] text-[#6B6B66] leading-relaxed mt-2.5 mb-0">
-                            You are exploring Outly in a guest demo session. Sign up to save your resume, tailored versions, and outreach queue.
-                          </p>
+                        <div className="w-full h-1.5 bg-[#f0efeb] rounded-full overflow-hidden mt-2.5">
+                          <div
+                            className="h-full bg-[#12A394] rounded-full transition-all duration-1000"
+                            style={{
+                              width: `${demoTimeLeft !== null ? Math.max(0, Math.min(100, Math.round((demoTimeLeft / (25 * 60)) * 100))) : 100}%`
+                            }}
+                          />
                         </div>
 
-                        {/* Upgrade / Sign Up CTA */}
-                        <div className="pt-2 border-t border-black/[0.05]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDemoTimerOpen(false);
-                              window.dispatchEvent(
-                                new CustomEvent("outly_demo_modal", {
-                                  detail: {
-                                    code: "DEMO_NAV_CLICK",
-                                    message: "Sign up with Google to keep your work and unlock unlimited scans and outreach.",
-                                    isExpired: false,
-                                  },
-                                })
-                              );
-                            }}
-                            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#111111] hover:bg-black text-white text-[12px] font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[#12A394]" />
-                            <span>Sign Up to Keep Progress</span>
-                          </button>
-                        </div>
+                        <p className="text-[11.5px] text-[#6b6b66] leading-relaxed mt-2.5 mb-3">
+                          Create an account to save your resumes and outreach queue.
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDemoTimerOpen(false);
+                            window.dispatchEvent(
+                              new CustomEvent("outly_demo_modal", {
+                                detail: {
+                                  code: "DEMO_NAV_CLICK",
+                                  message: "Sign up with Google to keep your work and unlock unlimited scans and outreach.",
+                                  isExpired: false,
+                                },
+                              })
+                            );
+                          }}
+                          className="w-full py-2 px-3 rounded-lg bg-[#151716] hover:bg-black text-white text-[12px] font-medium transition-colors cursor-pointer"
+                        >
+                          Create free account
+                        </button>
                       </m.div>
                     )}
                   </AnimatePresence>

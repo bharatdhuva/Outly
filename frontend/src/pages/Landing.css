@@ -1958,3 +1958,36 @@ main{overflow:hidden}.mobile-menu,.mobile-sheet{display:none}
     border-radius:6px!important;
   }
 }
+
+/* Match Login page Outly brand logo in navbar */
+.nav-pill .brand{
+  gap:9px;
+  color:#151716;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-.03em;
+}
+.nav-pill .brand-mark{
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:9px;
+  background:linear-gradient(135deg,#16b0a0 0%,#0d8579 100%);
+  color:#ffffff;
+  box-shadow:0 3px 10px rgba(17,155,141,.28);
+}
+.nav-pill .brand-mark svg{
+  width:15px;
+  height:15px;
+}
+@media(max-width:767px){
+  .nav-pill .brand{font-size:16.5px;gap:7px;color:#151716}
+  .nav-pill .brand-mark{width:26px;height:26px;border-radius:8px}
+  .nav-pill .brand-mark svg{width:13px;height:13px}
+}
+@media(max-width:360px){
+  .nav-pill .brand{font-size:14.5px;gap:6px;color:#151716}
+  .nav-pill .brand-mark{width:23px;height:23px;border-radius:7px}
+  .nav-pill .brand-mark svg{width:12px;height:12px}
+}

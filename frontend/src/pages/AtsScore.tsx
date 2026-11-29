@@ -704,22 +704,12 @@ export default function AtsScorePage() {
   ];
 
   return (
-    <div className="ats-page landing-style-page resume-workspace-page mx-auto w-full max-w-7xl px-4 sm:px-6 py-5 sm:py-9 space-y-5 sm:space-y-7 animate-fade-in pb-8 sm:pb-20 text-left font-sans">
+    <div className="ats-page landing-style-page resume-workspace-page mx-auto w-full max-w-7xl px-4 sm:px-6 py-4 sm:py-7 space-y-4 sm:space-y-6 animate-fade-in pb-8 sm:pb-20 text-left font-sans">
       <header className="ats-page-header">
         <div className="ats-page-heading">
-          <div className="ats-eyebrow"><span className="ats-eyebrow-dot" /> RESUME INTELLIGENCE <span className="ats-eyebrow-divider">/</span> 01</div>
-          <h1>Know what an ATS can read.</h1>
-          <p>Get a clear resume score, see what is working, and focus on the fixes that matter.</p>
+          <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">ATS Score</h1>
         </div>
       </header>
-
-      <div className="ats-page-meta" aria-label="Supported resume formats">
-        <span><FileText size={14} /> PDF, DOCX, or TXT</span>
-        <i />
-        <span>Up to 5 MB</span>
-        <i />
-        <span>Private to your account</span>
-      </div>
 
       <div className="ats-workspace">
         
@@ -727,8 +717,7 @@ export default function AtsScorePage() {
         <div className="ats-input-column">
           <section className="ats-panel ats-input-panel">
             <div className="ats-panel-heading">
-              <div><span className="ats-step-label">01 / YOUR RESUME</span><h2>Start with your latest copy</h2></div>
-              <span className="ats-panel-index">INPUT</span>
+              <h2>Your resume</h2>
             </div>
             {isLimitExceeded || scanCount >= 3 ? (
               <div className="ats-limit-state select-none">
@@ -853,13 +842,66 @@ export default function AtsScorePage() {
                       </p>
                     </div>
                   ) : resumeFile && (resumeFile.type.toLowerCase().includes("pdf") || resumeFile.name.toLowerCase().endsWith(".pdf")) ? (
-                    <PdfViewer file={resumeFile} />
+                    <PdfViewer file={resumeFile} maxHeight="max-h-[420px]" />
                   ) : !resumeFile && resumes.find(r => String(r.id) === selectedVaultId)?.filename.toLowerCase().endsWith(".pdf") ? (
-                    <PdfViewer url={api.resume.getFileUrl(selectedVaultId)} />
+                    <PdfViewer url={api.resume.getFileUrl(selectedVaultId)} maxHeight="max-h-[420px]" />
                   ) : (
                     <pre className="ats-resume-text">
                       {resume}
                     </pre>
+                  )}
+                </div>
+
+                <div className="ats-preview-cta">
+                  {!result ? (
+                    <button
+                      type="button"
+                      onClick={handleCheckScoreClick}
+                      disabled={parsingFile || loading || showScanLoader || !resume.trim()}
+                      className="resume-primary-action ats-primary-button ats-primary-full cursor-pointer"
+                    >
+                      {showScanLoader ? <Spinner size={14} className="text-white" /> : null}
+                      <span>{showScanLoader ? "Checking ATS score…" : "Check ATS score"}</span>
+                    </button>
+                  ) : (
+                    <div className="ats-action-row">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isLimitExceeded || scanCount >= 3) {
+                            window.dispatchEvent(
+                              new CustomEvent("outly_limit_exceeded", {
+                                detail: {
+                                  code: "LIMIT_ATS_EXCEEDED",
+                                  message: "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
+                                },
+                              })
+                            );
+                            return;
+                          }
+                          fileInputRef.current?.click();
+                        }}
+                        className={`resume-primary-action ats-primary-button cursor-pointer ${
+                          isLimitExceeded || scanCount >= 3 ? "bg-neutral-900 hover:bg-black" : ""
+                        }`}
+                      >
+                        {isLimitExceeded || scanCount >= 3 ? (
+                          <>
+                            <Lock className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Upgrade to Pro</span>
+                          </>
+                        ) : (
+                          <span>Scan another resume</span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/resume-tailor")}
+                        className="ats-secondary-button cursor-pointer"
+                      >
+                        Tailor for a role →
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -899,14 +941,12 @@ export default function AtsScorePage() {
             )}
 
           </section>
-          <div className="ats-privacy-note"><Lock size={14} /><span>Your resume stays private and is never shared.</span></div>
         </div>
 
         {/* ─── RIGHT COLUMN: ATS REPORT CARD ─── */}
-        <section className="ats-panel ats-report-panel">
+        <section ref={resultContainerRef} className="ats-panel ats-report-panel">
           <div className="ats-panel-heading ats-report-heading">
-            <div><span className="ats-step-label">02 / YOUR RESULTS</span><h2>ATS compatibility</h2></div>
-            <span className="ats-panel-index">REPORT</span>
+            <h2>ATS compatibility</h2>
           </div>
 
           <div className="ats-report-body">
@@ -1006,76 +1046,6 @@ export default function AtsScorePage() {
                     {result ? "A clean result. Keep your strongest, most relevant experience easy to scan." : "Your highest-impact recommendations will appear after the scan."}
                   </div>
                 )}
-              </div>
-            )}
-          </div>
-
-          {/* Card Footer */}
-          <div className="ats-report-actions">
-            {!result ? (
-              <>
-                {resume.trim() ? (
-                  <>
-                    <p>{showScanLoader ? "Checking your resume…" : "Resume preview ready. Run an ATS check when you’re ready."}</p>
-                    <button
-                      onClick={handleCheckScoreClick}
-                      disabled={parsingFile || loading || showScanLoader || !resume.trim()}
-                      className="resume-primary-action ats-primary-button"
-                    >
-                      {showScanLoader ? <Spinner size={14} className="text-white" /> : null}
-                      <span>{showScanLoader ? "Checking ATS score…" : "Check ATS score"}</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p>Add your resume to see your score.</p>
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={parsingFile}
-                      className="resume-primary-action ats-primary-button"
-                    >
-                      {parsingFile ? <Spinner size={14} className="text-white" /> : null}
-                      <span>{parsingFile ? "Uploading..." : "Upload resume"}</span>
-                    </button>
-                  </>
-                )}
-              </>
-            ) : (
-              <div className="ats-action-row">
-                <button
-                  onClick={() => {
-                    if (isLimitExceeded || scanCount >= 3) {
-                      window.dispatchEvent(
-                        new CustomEvent("outly_limit_exceeded", {
-                          detail: {
-                            code: "LIMIT_ATS_EXCEEDED",
-                            message: "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
-                          },
-                        })
-                      );
-                      return;
-                    }
-                    fileInputRef.current?.click();
-                  }}
-                  className={`resume-primary-action ats-primary-button cursor-pointer ${
-                    isLimitExceeded || scanCount >= 3 ? "bg-neutral-900 hover:bg-black" : "bg-neutral-950 hover:bg-neutral-800"
-                  }`}
-                >
-                  {isLimitExceeded || scanCount >= 3 ? (
-                    <>
-                      <Lock className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Free Limit Reached · Upgrade</span>
-                    </>
-                  ) : (
-                    <span>Scan another resume</span>
-                  )}
-                </button>
-                <button
-                  onClick={() => navigate("/resume-tailor")}
-                  className="ats-secondary-button cursor-pointer"
-                >
-                  Tailor for a role →
-                </button>
               </div>
             )}
           </div>
