@@ -428,11 +428,11 @@ export default function Login() {
   };
 
   return (
-    <div className="login-page flex flex-col lg:flex-row min-h-screen w-full selection:bg-primary/15">
+    <div className="login-page flex flex-col lg:flex-row min-h-[100dvh] w-full selection:bg-primary/15">
 
       {/* ── LEFT PANEL ── */}
       <div
-        className="login-left hidden lg:flex w-1/2 flex-col justify-between p-14 xl:p-16 sticky top-0 h-screen shrink-0 select-none overflow-hidden"
+        className="login-left hidden lg:flex w-1/2 flex-col justify-between p-14 xl:p-16 sticky top-0 h-[100dvh] shrink-0 select-none overflow-hidden"
         onMouseEnter={handleBotPointerEnter}
         onMouseMove={handleBotPointerMove}
         onMouseLeave={resetBotEyes}
@@ -498,19 +498,19 @@ export default function Login() {
       </div>
 
       {/* ── RIGHT PANEL ── */}
-      <div className="login-right w-full lg:w-1/2 flex flex-col justify-center items-center min-h-screen p-6 lg:p-16">
+      <div className="login-right w-full lg:w-1/2 flex flex-col justify-center items-center min-h-[100dvh] p-6 lg:px-10 lg:py-5">
         <div className="w-full max-w-[400px] flex flex-col">
           {/* Mobile logo */}
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="login-right-brand flex items-center mb-10 cursor-pointer bg-transparent border-none p-0 self-start"
+            className="login-right-brand flex items-center mb-8 cursor-pointer bg-transparent border-none p-0 self-start"
           >
             <LoginBrand />
           </button>
 
           {/* Heading */}
-          <div className="mb-7 min-h-[72px]">
+          <div className="login-heading-wrap mb-4">
             <AnimatePresence mode="wait">
               <m.div
                 key={isSignUp ? "signup-heading" : "login-heading"}
@@ -519,10 +519,10 @@ export default function Login() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16, ease: ease.out }}
               >
-                <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight text-[#1A1A1A] leading-tight mb-2">
+                <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-tight text-[#1A1A1A] leading-tight mb-1">
                   {isSignUp ? "Create your account" : "Welcome back"}
                 </h1>
-                <p className="text-[14px] text-[#6B6760] leading-relaxed">
+                <p className="text-[13.5px] text-[#6B6760] leading-snug">
                   {isSignUp ? "Start building a more thoughtful job search." : "Sign in to continue your job search with Outly."}
                 </p>
               </m.div>
@@ -536,7 +536,7 @@ export default function Login() {
               disabled={isDisabled}
               whileTap={isDisabled ? {} : { scale: 0.97 }}
               transition={{ duration: dur.instant }}
-              className="login-google-button w-full min-h-[48px] rounded-full text-[14px] font-medium flex items-center justify-center gap-3 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="login-google-button w-full min-h-[42px] rounded-full text-[14px] font-medium flex items-center justify-center gap-3 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {isGoogleLoading ? (
                 <>
@@ -566,7 +566,7 @@ export default function Login() {
                     key="field-name"
                     className="login-field"
                     initial={{ opacity: 0, height: 0, marginBottom: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginBottom: 14 }}
+                    animate={{ opacity: 1, height: "auto", marginBottom: 0 }}
                     exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                     transition={{ duration: 0.2, ease: ease.out }}
                     style={{ overflow: "hidden" }}
@@ -598,7 +598,7 @@ export default function Login() {
                 disabled={isDisabled}
                 whileTap={isDisabled ? {} : { scale: 0.97 }}
                 transition={{ duration: dur.instant }}
-                className="login-demo-button w-full min-h-[48px] rounded-full text-[14px] font-medium flex items-center justify-center gap-2 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="login-demo-button w-full min-h-[38px] rounded-full text-[14px] font-medium flex items-center justify-center gap-2 select-none transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {isDemoLoading ? (
                   <>
@@ -612,7 +612,7 @@ export default function Login() {
                   </>
                 )}
               </m.button>
-              <p className="text-center text-[12px] text-[#B0ADA9] mt-2 select-none">
+              <p className="text-center text-[11.5px] text-[#B0ADA9] mt-1 select-none">
                 No account · 1 free session · 25 minutes
               </p>
             </div>
@@ -640,7 +640,7 @@ export default function Login() {
           <m.button
             type="button"
             onClick={() => navigateTo("/")}
-            className="inline-flex items-center gap-1.5 text-[13px] text-[#B0ADA9] hover:text-[#1A1A1A] transition-colors duration-150 mt-10 self-center cursor-pointer bg-transparent border-none min-h-[44px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
+            className="inline-flex items-center gap-1.5 text-[13px] text-[#B0ADA9] hover:text-[#1A1A1A] transition-colors duration-150 mt-3 self-center cursor-pointer bg-transparent border-none min-h-[34px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
             whileHover={{ x: -2 }}
             transition={{ duration: dur.fast, ease: ease.out }}
           >
