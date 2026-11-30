@@ -386,35 +386,23 @@ export default function Pricing() {
 
       </div>
 
-      {/* ─── DATA PRIVACY NOTE ─── */}
-      <p className="pricing-note">
-        <ShieldCheck size={14} /> your data stays yours on every plan. no pressure, cancel anytime.
-      </p>
-
-      {/* ─── COMPARE PLANS BANNER ─── */}
-      <div className="pricing-page-compare-bar">
-        <div>
-          <h3>Not sure where to start?</h3>
-          <p>Start free. Upgrade when your search deserves more room.</p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCompare(true)}
-          className="pricing-page-compare-btn"
-        >
-          <span>Compare plans</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
       {/* ─── FOOTER ─── */}
-      <footer className="pricing-page-footer">
+      <footer className="pricing-page-footer mt-10">
         <span>© 2026 Outly</span>
-        <span className="inline-flex items-center gap-1.5">
-          <Lock className="w-3 h-3" />
-          <span>Your data stays private</span>
-        </span>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => setShowCompare(true)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer"
+          >
+            <span>Compare plans</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <span className="inline-flex items-center gap-1.5 text-neutral-500">
+            <ShieldCheck size={13} />
+            <span>Cancel anytime · Data stays private</span>
+          </span>
+        </div>
       </footer>
 
       {/* ─── PAYMENT SUCCESS MODAL ─── */}

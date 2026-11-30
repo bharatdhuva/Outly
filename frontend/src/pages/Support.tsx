@@ -266,73 +266,67 @@ export default function SupportPage() {
           </div>
         </section>
 
-        {/* ─── TOPIC CARDS (Landing Bento Card Style) ─── */}
+        {/* ─── TOPIC CARDS ─── */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[11px] font-mono uppercase tracking-[0.2em] font-semibold text-[#8A8A85]">
-              Browse Topics
-            </h2>
-            {selectedCategory !== "all" && (
+          {selectedCategory !== "all" && (
+            <div className="flex items-center justify-end px-1">
               <button
                 onClick={() => setSelectedCategory("all")}
                 className="text-xs font-medium text-[#12A394] hover:underline cursor-pointer"
               >
-                Reset topic filter
+                Show all topics
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {TOPICS.map((topic) => {
               const Icon = topic.icon;
               const isSelected = selectedCategory === topic.id;
+              const topicCount = FAQ_ITEMS.filter((f) => f.category === topic.id).length;
 
               return (
                 <button
                   key={topic.id}
                   onClick={() => handleTopicClick(topic.id)}
-                  className={`group text-left p-6 rounded-[22px] bg-white transition-all duration-200 cursor-pointer flex flex-col justify-between border ${
+                  className={`group text-left p-5 sm:p-6 rounded-2xl transition-all duration-200 cursor-pointer flex flex-col justify-between border ${
                     isSelected
-                      ? "border-[#12A394] ring-2 ring-[#12A394]/15 shadow-[0_8px_24px_rgba(18,163,148,0.12)]"
-                      : "border-black/[0.06] hover:border-[#12A394]/40 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5"
+                      ? "bg-white border-[#12A394] ring-1 ring-[#12A394]/30 shadow-[0_6px_24px_rgba(18,163,148,0.1)]"
+                      : "bg-[#fafaf8] hover:bg-white border-black/[0.07] hover:border-black/[0.14] shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.05)]"
                   }`}
                   aria-pressed={isSelected}
                 >
-                  <div className="space-y-3.5">
-                    {/* Top row: Icon + Topic Badge */}
+                  <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
                           isSelected
                             ? "bg-[#12A394] text-white"
-                            : "bg-[#12A394]/10 text-[#12A394] group-hover:bg-[#12A394] group-hover:text-white"
+                            : "bg-white border border-black/[0.06] text-[#0f766e] shadow-xs group-hover:bg-[#12A394]/10"
                         }`}
                       >
-                        <Icon size={18} strokeWidth={2} />
+                        <Icon size={18} strokeWidth={1.9} />
                       </div>
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#8A8A85] bg-[#F7F7F5] px-2 py-0.5 rounded-full border border-black/[0.04]">
-                        {topic.badge}
-                      </span>
+                      <ArrowUpRight
+                        size={15}
+                        className={`transition-colors ${
+                          isSelected ? "text-[#12A394]" : "text-neutral-400 group-hover:text-neutral-900"
+                        }`}
+                      />
                     </div>
 
-                    {/* Title & Copy */}
                     <div>
-                      <h3 className="text-[15px] font-semibold text-[#171717] tracking-tight m-0">
+                      <h3 className="text-[15.5px] font-semibold text-[#171717] tracking-[-0.02em] m-0">
                         {topic.title}
                       </h3>
-                      <p className="text-[12px] text-[#6B6B66] leading-relaxed mt-1 mb-0 line-clamp-2">
+                      <p className="text-[12.5px] text-[#6B6B66] leading-[1.55] mt-1.5 mb-0">
                         {topic.description}
                       </p>
                     </div>
                   </div>
 
-                  {/* Card bottom CTA */}
-                  <div className="pt-4 mt-4 border-t border-black/[0.04] flex items-center justify-between text-[11.5px] font-medium text-[#8A8A85] group-hover:text-[#12A394] transition-colors">
-                    <span>View answers</span>
-                    <ArrowUpRight
-                      size={14}
-                      className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-[#12A394]"
-                    />
+                  <div className="pt-4 mt-4 border-t border-black/[0.05] text-[11.5px] font-medium text-[#8A8A85]">
+                    {topicCount} {topicCount === 1 ? "question" : "questions"}
                   </div>
                 </button>
               );
@@ -457,112 +451,45 @@ export default function SupportPage() {
           )}
         </section>
 
-        {/* ─── CONTACT SECTION ("Still Need Help?" - Landing Feature Cards) ─── */}
-        <section className="pt-8 border-t border-black/[0.06] space-y-6">
-          <div className="text-center space-y-2 max-w-lg mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.035em] text-[#171717] m-0">
-              Still need a hand?
-            </h2>
-            <p className="text-[13.5px] text-[#6B6B66] font-normal m-0">
-              Couldn&apos;t find what you were looking for? Reach out directly and I&apos;ll be glad to help.
-            </p>
+        {/* ─── COMPACT LANDING-STYLE FOOTER ─── */}
+        <footer className="pt-8 border-t border-black/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#6B6B66]">
+          <div className="flex items-center gap-2.5">
+            <span className="font-semibold text-[#171717]">Still need a hand?</span>
+            <span className="text-[#8A8A85]">Reach out directly.</span>
           </div>
 
-          {/* Three Landing-Style Contact Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-            {/* 1. Email Support */}
+          <div className="flex flex-wrap items-center gap-5">
             <a
               href={`mailto:${CONTACT_CONFIG.email}?subject=Outly%20Support%20Inquiry`}
-              className="group bg-white border border-black/[0.06] hover:border-[#12A394]/40 rounded-[22px] p-6 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer text-inherit no-underline"
+              className="inline-flex items-center gap-1.5 font-medium text-[#171717] hover:text-[#12A394] transition-colors no-underline"
             >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#12A394]/10 text-[#12A394] group-hover:bg-[#12A394] group-hover:text-white flex items-center justify-center transition-colors">
-                  <Mail size={18} strokeWidth={2} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#12A394]" />
-                    <h3 className="text-[15px] font-semibold text-[#171717] tracking-tight m-0">
-                      Email Support
-                    </h3>
-                  </div>
-                  <p className="text-[12px] text-[#6B6B66] leading-relaxed font-normal m-0">
-                    Have a technical question or feedback? Send an email directly.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-4 mt-4 border-t border-black/[0.04] flex items-center justify-between text-[11.5px] font-medium text-[#8A8A85] group-hover:text-[#12A394] transition-colors">
-                <span>Send email</span>
-                <ArrowUpRight size={14} className="text-[#12A394] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </div>
+              <Mail size={14} className="text-[#111111]" />
+              <span>Email Support</span>
             </a>
 
-            {/* 2. Follow on X */}
             <a
               href={CONTACT_CONFIG.xTwitterUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group bg-white border border-black/[0.06] hover:border-[#12A394]/40 rounded-[22px] p-6 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer text-inherit no-underline"
+              className="inline-flex items-center gap-1.5 font-medium text-[#171717] hover:text-[#12A394] transition-colors no-underline"
             >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#12A394]/10 text-[#12A394] group-hover:bg-[#12A394] group-hover:text-white flex items-center justify-center transition-colors">
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                  </svg>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#12A394]" />
-                    <h3 className="text-[15px] font-semibold text-[#171717] tracking-tight m-0">
-                      Follow on X
-                    </h3>
-                  </div>
-                  <p className="text-[12px] text-[#6B6B66] leading-relaxed font-normal m-0">
-                    Follow product updates, engineering insights, and changelog.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-4 mt-4 border-t border-black/[0.04] flex items-center justify-between text-[11.5px] font-medium text-[#8A8A85] group-hover:text-[#12A394] transition-colors">
-                <span>View profile</span>
-                <ArrowUpRight size={14} className="text-[#12A394] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </div>
+              <svg className="w-3.5 h-3.5 fill-current text-black" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+              <span>Follow on X</span>
             </a>
 
-            {/* 3. Visit Portfolio */}
             <a
               href={CONTACT_CONFIG.portfolioUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group bg-white border border-black/[0.06] hover:border-[#12A394]/40 rounded-[22px] p-6 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_28px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer text-inherit no-underline"
+              className="inline-flex items-center gap-1.5 font-medium text-[#171717] hover:text-[#12A394] transition-colors no-underline"
             >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#12A394]/10 text-[#12A394] group-hover:bg-[#12A394] group-hover:text-white flex items-center justify-center transition-colors">
-                  <Globe size={18} strokeWidth={2} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#12A394]" />
-                    <h3 className="text-[15px] font-semibold text-[#171717] tracking-tight m-0">
-                      Visit Portfolio
-                    </h3>
-                  </div>
-                  <p className="text-[12px] text-[#6B6B66] leading-relaxed font-normal m-0">
-                    Explore my projects, engineering background, and work.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-4 mt-4 border-t border-black/[0.04] flex items-center justify-between text-[11.5px] font-medium text-[#8A8A85] group-hover:text-[#12A394] transition-colors">
-                <span>Open portfolio</span>
-                <ArrowUpRight size={14} className="text-[#12A394] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </div>
+              <Globe size={14} className="text-[#2563EB]" />
+              <span>Portfolio</span>
             </a>
-
           </div>
-        </section>
+        </footer>
 
       </div>
     </div>

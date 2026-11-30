@@ -1593,55 +1593,37 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setActiveGuide(null)}
             />
 
-            {/* Modal Card with Smooth Spring Entrance */}
+            {/* Modal Card */}
             <m.div
-              initial={{ opacity: 0, scale: 0.92, y: 24 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 14 }}
-              transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              className="relative z-[501] w-full max-w-[580px] max-h-[85vh] overflow-y-auto bg-white rounded-[24px] border border-black/[0.06] p-7 sm:p-8 shadow-[0_28px_72px_-12px_rgba(0,0,0,0.18),0_4px_16px_rgba(0,0,0,0.04)] select-none modal-scroll text-left"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-[501] w-full max-w-[600px] max-h-[85vh] overflow-y-auto bg-white rounded-2xl border border-black/[0.08] p-6 sm:p-8 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.16)] modal-scroll text-left"
             >
               {/* Close X Button */}
               <button
                 type="button"
                 onClick={() => setActiveGuide(null)}
-                className="absolute right-5 top-5 w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer"
+                className="absolute right-5 top-5 w-8 h-8 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X size={16} />
               </button>
 
               {/* Header */}
-              <div className="border-b border-black/[0.06] pb-4.5 pr-8">
-                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wider uppercase text-[#12A394] bg-[#12A394]/10 px-2.5 py-0.5 rounded-full mb-2.5">
-                  <BookOpen size={12} className="text-[#12A394]" />
-                  Career Guide
-                </span>
-                <h2 className="text-[21px] sm:text-[23px] font-semibold text-[#111111] leading-tight tracking-[-0.025em]">
+              <div className="border-b border-black/[0.07] pb-4 pr-8">
+                <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] leading-tight tracking-[-0.025em]">
                   {guidesData[activeGuide].title}
                 </h2>
-                <p className="text-[13px] text-[#666666] leading-relaxed mt-1.5">
+                <p className="text-[13.5px] text-[#666666] leading-relaxed mt-1">
                   {guidesData[activeGuide].description}
                 </p>
               </div>
 
               {/* Content */}
-              <div className="py-4.5">
+              <div className="pt-5">
                 {guidesData[activeGuide].content}
-              </div>
-
-              {/* Footer */}
-              <div className="border-t border-black/[0.06] pt-4.5 flex items-center justify-between">
-                <span className="text-[11.5px] text-[#888888] font-medium hidden sm:inline">
-                  Outly Knowledge Base • Press Esc to close
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveGuide(null)}
-                  className="rounded-full bg-[#12A394] hover:bg-[#0B8A7D] text-white text-[13px] font-medium px-5 py-2 transition-all shadow-[0_2px_8px_rgba(18,163,148,0.22)] hover:shadow-[0_4px_14px_rgba(18,163,148,0.32)] active:scale-95 cursor-pointer ml-auto"
-                >
-                  Close Guide
-                </button>
               </div>
             </m.div>
           </div>
@@ -1770,20 +1752,42 @@ const guidesData: Record<string, { title: string; description: string; content: 
   },
   "salary-negotiation": {
     title: "Salary Negotiation Masterclass",
-    description: "Get paid what you are worth with proven negotiation strategies.",
+    description: "Data-backed tactics and real scripts for negotiating Total Compensation.",
     content: (
-      <div className="space-y-3.5 text-[13px] text-[#333333] leading-relaxed">
-        <div className="rounded-xl bg-[#F8F9FA] border border-[#E9ECEF] p-4">
-          <p className="font-semibold text-[13.5px] text-[#111111] mb-1">1. Research Your Market Value</p>
-          <p className="text-[#555555]">Use sites like Glassdoor, Levels.fyi, and LinkedIn to find compensation benchmarks for your role, seniority, and location.</p>
+      <div className="space-y-5 text-[13.5px] text-[#2c2c2a] leading-[1.65]">
+        <div className="space-y-2.5">
+          <h3 className="text-[14px] font-semibold text-[#111]">Never accept on the first call</h3>
+          <p className="text-[#52524e]">
+            When a recruiter gives a verbal offer, thank them and ask for the full breakdown in writing (base, equity/RSUs, and sign-on bonus). Look up 75th–90th percentile ranges for your exact level on <strong>Levels.fyi</strong> before replying.
+          </p>
         </div>
-        <div className="rounded-xl bg-[#F8F9FA] border border-[#E9ECEF] p-4">
-          <p className="font-semibold text-[13.5px] text-[#111111] mb-1">2. Let the Employer Name the First Number</p>
-          <p className="text-[#555555]">When asked expectations, defer: "I am flexible and open to a competitive offer that aligns with role responsibilities. What range is budgeted?"</p>
+
+        <div className="border-t border-black/[0.06] pt-4 space-y-2.5">
+          <h3 className="text-[14px] font-semibold text-[#111]">Focus on the levers that actually move</h3>
+          <ul className="space-y-1.5 text-[#52524e] list-disc pl-5">
+            <li><strong>Leveling:</strong> Being down-leveled caps your pay band—confirm scope before numbers.</li>
+            <li><strong>Equity &amp; Sign-on:</strong> Base bands are often tight; RSU grants and sign-on bonuses usually have the widest room to grow.</li>
+          </ul>
         </div>
-        <div className="rounded-xl bg-[#F8F9FA] border border-[#E9ECEF] p-4">
-          <p className="font-semibold text-[13.5px] text-[#111111] mb-1">3. Negotiate the Entire Package</p>
-          <p className="text-[#555555]">If base salary is fixed, negotiate signing bonuses, equity, remote flexibility, or additional paid time off.</p>
+
+        <div className="border-t border-black/[0.06] pt-4 space-y-3">
+          <h3 className="text-[14px] font-semibold text-[#111]">Scripts you can use</h3>
+          <div className="border-l-2 border-[#12A394] pl-3.5 py-0.5 space-y-1">
+            <p className="text-[11.5px] font-semibold text-[#0f766e]">When asked expectations early</p>
+            <p className="text-[#444] italic">
+              &ldquo;I&rsquo;m focused on finding the right role scope first. Once we confirm the level, I&rsquo;m sure we can align on a competitive package—what range is budgeted for this role?&rdquo;
+            </p>
+          </div>
+          <div className="border-l-2 border-[#12A394] pl-3.5 py-0.5 space-y-1">
+            <p className="text-[11.5px] font-semibold text-[#0f766e]">Countering with market data or another offer</p>
+            <p className="text-[#444] italic">
+              &ldquo;I&rsquo;m very excited about the team and this is my top choice. Based on benchmarks for this level, total comp is closer to [Target TC]. If we can bridge that gap via equity or sign-on, I&rsquo;m ready to sign today.&rdquo;
+            </p>
+          </div>
+        </div>
+
+        <div className="border-t border-black/[0.06] pt-4 text-[12.5px] text-[#666]">
+          <strong>Rule of thumb:</strong> Keep counter-offers in writing, never fabricate competing offers, and focus on meaningful TC bumps rather than minor base tweaks.
         </div>
       </div>
     )
