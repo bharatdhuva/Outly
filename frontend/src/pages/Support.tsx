@@ -217,12 +217,6 @@ export default function SupportPage() {
 
         {/* ─── HERO & SEARCH (Landing Page Style) ─── */}
         <section className="text-center max-w-2xl mx-auto space-y-4">
-          {/* Eyebrow badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F1F1EF] border border-black/[0.05] text-[11px] font-mono text-[#6B6B66] uppercase tracking-[0.18em]">
-            <span className="w-2 h-2 rounded-full bg-[#12A394]" />
-            <span>Support &amp; Knowledge Base</span>
-          </div>
-
           {/* Headline */}
           <h1 className="text-3xl sm:text-5xl md:text-[54px] font-medium text-[#171717] tracking-[-0.045em] leading-[1.08] m-0">
             Clear answers for a<br />
@@ -411,11 +405,21 @@ export default function SupportPage() {
                         <ChevronRight size={17} />
                       </span>
                     </button>
-                    {isOpen && (
-                      <div className="pb-4 pr-6 text-[13.5px] text-[#6B6B66] leading-relaxed font-normal animate-in fade-in duration-200">
-                        <p className="m-0">{faq.answer}</p>
+                    <div
+                      className={`grid overflow-hidden transition-[grid-template-rows] duration-250 ease-out ${
+                        isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                      }`}
+                    >
+                      <div className="min-h-0 overflow-hidden">
+                        <p
+                          className={`m-0 pr-6 text-[13.5px] text-[#6B6B66] leading-relaxed font-normal transition-all duration-200 ease-out ${
+                            isOpen ? "pb-4 opacity-100" : "pb-0 opacity-0"
+                          }`}
+                        >
+                          {faq.answer}
+                        </p>
                       </div>
-                    )}
+                    </div>
                   </article>
                 );
               })}
