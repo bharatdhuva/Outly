@@ -200,7 +200,7 @@ router.post("/generate/:id", checkDemoQuota("coldmail_generate"), checkColdMailL
         error: `${provider} AI is not configured on the active API deployment. Add ${keyName} to the Vercel project environment and redeploy the API.`,
       });
     }
-    const model = (req.body.model as string) || "gemini-2.0-flash";
+    const model = (req.body.model as string) || "gemini-2.5-flash";
     const result = await generateMailForCompany(id, provider, model);
     if (!result) {
       const updated = await companyQueries.getById(id, req.user.id);
@@ -245,7 +245,7 @@ router.post("/generate-all", checkDemoQuota("coldmail_generate"), checkColdMailL
         error: `${provider} AI is not configured on the active API deployment. Add ${keyName} to the Vercel project environment and redeploy the API.`,
       });
     }
-    const model = (req.body.model as string) || "gemini-2.0-flash";
+    const model = (req.body.model as string) || "gemini-2.5-flash";
     const pending = await companyQueries.getByStatus("pending", req.user.id);
     const scraped = await companyQueries.getByStatus("scraped", req.user.id);
     const targets = [...pending, ...scraped];

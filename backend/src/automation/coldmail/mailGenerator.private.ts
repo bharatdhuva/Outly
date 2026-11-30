@@ -138,7 +138,7 @@ function validateDraft(parsed: Partial<GeneratedMail>, companyName: string): Gen
 export async function generateMailForCompany(
   companyId: string,
   provider: "gemini" | "grok" | "openrouter" = "gemini",
-  modelName: string = "gemini-2.0-flash",
+  modelName: string = "gemini-2.5-flash",
 ): Promise<GeneratedMail | null> {
   const company = await companyQueries.getById(companyId);
   if (!company) return null;
@@ -229,7 +229,7 @@ Only return the JSON block, no markdown formatting outside it.`;
 
     if (provider === "gemini") {
       const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
-      const modelCandidates = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"];
+      const modelCandidates = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
       let lastErr: any = null;
       for (const mName of modelCandidates) {
         try {

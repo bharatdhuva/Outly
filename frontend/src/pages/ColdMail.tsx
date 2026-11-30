@@ -400,7 +400,7 @@ export default function ColdMailPage() {
   });
 
   const generateMutation = useMutation({
-    mutationFn: () => api.coldmail.generateAll("gemini", "gemini-2.0-flash"),
+    mutationFn: () => api.coldmail.generateAll("gemini", "gemini-2.5-flash"),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["coldmail"] });
       toast.success(`Generated ${data.generated} mails`);
@@ -1478,7 +1478,7 @@ export default function ColdMailPage() {
                                 handleGenerateCheck(() => {
                                   setLoadingId(selectedCompany.id);
                                   setGenerationStep("Generating your email with Gemini…");
-                                  api.coldmail.generate(selectedCompany.id, "gemini", "gemini-2.0-flash")
+                                  api.coldmail.generate(selectedCompany.id, "gemini", "gemini-2.5-flash")
                                     .then((draft) => {
                                       queryClient.invalidateQueries({ queryKey: ["coldmail"] });
                                       if (!draft?.subject || !draft?.body) {

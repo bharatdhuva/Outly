@@ -27,7 +27,7 @@ const inProgressGenerations = new Map<string, Promise<GeneratedMail | null>>();
 export async function generateMailForCompany(
   companyId: string,
   provider: "gemini" | "grok" | "openrouter" = "gemini",
-  modelName: string = "gemini-2.0-flash",
+  modelName: string = "gemini-2.5-flash",
 ): Promise<GeneratedMail | null> {
   if (inProgressGenerations.has(companyId)) {
     logger.info(`[MailGenerator] Generation already in progress for company ${companyId}; awaiting it.`);

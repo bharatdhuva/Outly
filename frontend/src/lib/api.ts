@@ -172,12 +172,12 @@ export const api = {
     },
     scrape: (id: string) => fetchApi(`/coldmail/scrape/${id}`, { method: "POST" }),
     scrapeAll: () => fetchApi<{ scraped: number }>("/coldmail/scrape-all", { method: "POST" }),
-    generate: (id: string, provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.0-flash") =>
+    generate: (id: string, provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.5-flash") =>
       fetchApi<{ subject: string; body: string }>(`/coldmail/generate/${id}`, {
         method: "POST",
         body: JSON.stringify({ provider, model }),
       }),
-    generateAll: (provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.0-flash") =>
+    generateAll: (provider: "gemini" | "grok" | "openrouter" = "gemini", model: string = "gemini-2.5-flash") =>
       fetchApi<{ generated: number }>("/coldmail/generate-all", {
         method: "POST",
         body: JSON.stringify({ provider, model }),
