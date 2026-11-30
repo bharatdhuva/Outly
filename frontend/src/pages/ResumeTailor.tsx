@@ -42,7 +42,8 @@ import {
   Zap,
   ArrowUpRight,
   ArrowRight,
-  Trash2
+  Trash2,
+  ClipboardPaste
 } from "lucide-react";
 import { FileUploadCard, UploadedFile } from "@/components/ui/file-upload-card";
 import "./ResumeTailor.css";
@@ -967,10 +968,51 @@ export default function ResumeTailorPage() {
             </div>
           </div>
 
-          <div className="tailor-field-card flex flex-col">
+          <div className="tailor-field-card relative flex flex-col">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  if (!navigator.clipboard?.readText) {
+                    jdTextareaRef.current?.focus();
+                    toast({
+                      title: "Paste manually",
+                      description: "Tap inside the box and paste (Ctrl+V or long-press → Paste).",
+                    });
+                    return;
+                  }
+                  const clipText = await navigator.clipboard.readText();
+                  if (!clipText || !clipText.trim()) {
+                    toast({
+                      title: "Clipboard is empty",
+                      description: "Copy a job description first, then tap Paste.",
+                    });
+                    return;
+                  }
+                  setJobDesc(clipText);
+                  jdTextareaRef.current?.focus();
+                  toast({
+                    title: "Job description pasted",
+                    description: "Loaded from your clipboard.",
+                  });
+                } catch {
+                  jdTextareaRef.current?.focus();
+                  toast({
+                    title: "Clipboard permission needed",
+                    description: "Allow clipboard access or paste directly inside the box.",
+                  });
+                }
+              }}
+              title="Paste last copied job description"
+              aria-label="Paste last copied job description"
+              className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 shadow-sm hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 transition-all cursor-pointer touch-manipulation"
+            >
+              <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Paste</span>
+            </button>
             <textarea
               ref={jdTextareaRef}
-              className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              className="flex-1 w-full resize-none border-0 bg-transparent pr-20 text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
               placeholder="Paste the job description here..."
               value={jobDesc}
               onChange={(e) => setJobDesc(e.target.value)}
