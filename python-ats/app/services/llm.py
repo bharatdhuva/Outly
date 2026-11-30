@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,9 +15,28 @@ from app.models.schemas import LlmAtsAnalysis, LlmTailorResult
 logger = logging.getLogger("outly.llm")
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 
+FALLBACK_MODELS = (
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+)
+
 
 def _read_prompt(name: str) -> str:
     return (PROMPTS_DIR / name).read_text(encoding="utf-8")
+
+
+def _extract_json_text(raw: str) -> str:
+    text = raw.strip()
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
+    if fence_match:
+        text = fence_match.group(1).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return text[start : end + 1]
+    return text
 
 
 class LlmClient:
@@ -25,6 +46,14 @@ class LlmClient:
     @property
     def available(self) -> bool:
         return self.settings.has_gemini_key
+
+    def _model_candidates(self) -> list[str]:
+        candidates: list[str] = []
+        for name in (self.settings.gemini_model, *FALLBACK_MODELS):
+            cleaned = (name or "").strip()
+            if cleaned and cleaned not in candidates:
+                candidates.append(cleaned)
+        return candidates
 
     async def _invoke_structured(
         self,
@@ -40,45 +69,86 @@ class LlmClient:
         from langchain_core.prompts import ChatPromptTemplate
         from langchain_google_genai import ChatGoogleGenerativeAI
 
-        model = ChatGoogleGenerativeAI(
-            model=self.settings.gemini_model,
-            google_api_key=self.settings.gemini_api_key,
-            temperature=temperature,
-            max_retries=0,
-        )
-        structured = model.with_structured_output(schema)
+        timeout_seconds = min(max(1.0, self.settings.llm_timeout_seconds), 16.0)
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", system_prompt),
                 ("human", human_prompt),
             ]
         )
-        chain = prompt | structured
-        delay = 0.6
-        # Treat LLM_MAX_RETRIES as retries (not total attempts) and cap the
-        # call budget so the Python and Node serverless functions can finish.
-        attempt_count = min(max(1, self.settings.llm_max_retries + 1), 2)
-        timeout_seconds = min(max(1.0, self.settings.llm_timeout_seconds), 20.0)
+        schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=True)
+        json_prompt = ChatPromptTemplate.from_messages(
+            [
+                (
+                    "system",
+                    system_prompt
+                    + "\n\nRespond with valid JSON ONLY (no markdown) matching this JSON schema:\n"
+                    + schema_json.replace("{", "{{").replace("}", "}}"),
+                ),
+                ("human", human_prompt),
+            ]
+        )
+
         last_error: Exception | None = None
-        for attempt in range(attempt_count):
+        for model_name in self._model_candidates():
+            model = ChatGoogleGenerativeAI(
+                model=model_name,
+                google_api_key=self.settings.gemini_api_key,
+                temperature=temperature,
+                max_retries=0,
+            )
+
+            # 1. Primary: structured output
             try:
+                structured = model.with_structured_output(schema)
+                chain = prompt | structured
                 result = await asyncio.wait_for(
                     chain.ainvoke(variables),
                     timeout=timeout_seconds,
                 )
-                if isinstance(result, schema):
-                    return result
-                return schema.model_validate(result)
+                if result is not None:
+                    if isinstance(result, schema):
+                        return result
+                    return schema.model_validate(result)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
                 logger.warning(
-                    "llm_call_failed attempt=%s error=%s",
-                    attempt + 1,
+                    "llm_structured_failed model=%s error=%s detail=%s",
+                    model_name,
                     type(exc).__name__,
+                    str(exc)[:200],
                 )
-                await asyncio.sleep(delay)
-                delay *= 2
-        logger.error("llm_call_exhausted error=%s", type(last_error).__name__ if last_error else "unknown")
+
+            # 2. Fallback: raw JSON response parsed by Pydantic
+            try:
+                raw_chain = json_prompt | model
+                raw_msg = await asyncio.wait_for(
+                    raw_chain.ainvoke(variables),
+                    timeout=timeout_seconds,
+                )
+                content = getattr(raw_msg, "content", raw_msg)
+                if isinstance(content, list):
+                    content = "".join(
+                        part.get("text", "") if isinstance(part, dict) else str(part)
+                        for part in content
+                    )
+                cleaned = _extract_json_text(str(content or ""))
+                if cleaned:
+                    return schema.model_validate_json(cleaned)
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                logger.warning(
+                    "llm_json_fallback_failed model=%s error=%s detail=%s",
+                    model_name,
+                    type(exc).__name__,
+                    str(exc)[:200],
+                )
+
+        logger.error(
+            "llm_call_exhausted error=%s detail=%s",
+            type(last_error).__name__ if last_error else "unknown",
+            str(last_error)[:200] if last_error else "",
+        )
         return None
 
     async def analyse_resume(
