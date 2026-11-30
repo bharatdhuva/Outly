@@ -142,13 +142,13 @@ export default function AtsScorePage() {
 
   const uploadedFiles: UploadedFile[] = resumeFile
     ? [
-        {
-          id: "ats-resume-upload",
-          file: resumeFile,
-          progress: parsingFile ? uploadProgress : 100,
-          status: parsingFile ? "uploading" : "completed",
-        },
-      ]
+      {
+        id: "ats-resume-upload",
+        file: resumeFile,
+        progress: parsingFile ? uploadProgress : 100,
+        status: parsingFile ? "uploading" : "completed",
+      },
+    ]
     : [];
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [unlockAtTime, setUnlockAtTime] = useState<string | null>(null);
@@ -196,7 +196,7 @@ export default function AtsScorePage() {
     const loadedResume = localStorage.getItem(`ats_resume_${userEmail}`) || "";
     const loadedFileName = localStorage.getItem(`ats_resume_file_name_${userEmail}`) || "";
     const loadedJd = localStorage.getItem(`ats_jd_${userEmail}`) || "";
-    
+
     const savedResult = localStorage.getItem(`ats_result_${userEmail}`);
     let loadedResult = null;
     try {
@@ -210,7 +210,7 @@ export default function AtsScorePage() {
       localStorage.removeItem(`ats_result_${userEmail}`);
       loadedResult = null;
     }
-    
+
     const loadedVaultId = localStorage.getItem(`ats_selected_vault_id_${userEmail}`) || "custom";
 
     setMode(loadedMode);
@@ -219,7 +219,7 @@ export default function AtsScorePage() {
     setJd(loadedJd);
     setResult(loadedResult);
     setSelectedVaultId(loadedVaultId);
-    
+
     setIsStateLoaded(true);
   }, [userEmail]);
 
@@ -266,7 +266,7 @@ export default function AtsScorePage() {
 
   // Interactive dashboard states
   const [activeCategory, setActiveCategory] = useState<"content" | "format" | "style" | "sections" | "roles">("content");
-  
+
   // Custom React state scanning loader
   const [scanStatus, setScanStatus] = useState("");
   const [showScanLoader, setShowScanLoader] = useState(false);
@@ -358,7 +358,7 @@ export default function AtsScorePage() {
   // Tick countdown every second and auto-unlock when time passes
   useEffect(() => {
     if (!unlockAtTime) return;
-    
+
     // Initial call to set the live state immediately on mount or key change
     setCountdownText(getCountdown(unlockAtTime));
 
@@ -466,8 +466,8 @@ export default function AtsScorePage() {
                 (err?.data?.message && !String(err?.data?.message).includes("<html"))
                   ? err.data.message
                   : (!errStr.includes("<html") && !errStr.includes("<!DOCTYPE") && errStr.length < 200)
-                  ? errStr
-                  : "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
+                    ? errStr
+                    : "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
             },
           })
         );
@@ -555,7 +555,7 @@ export default function AtsScorePage() {
       const data = await api.ats.score(resumeText, "");
 
       setResult(data);
-      
+
       // Frontend-level lock: count successful scans and lock after 3
       if (!isPro) {
         const userPrefix = userData?.user?.email || "anonymous";
@@ -615,7 +615,7 @@ export default function AtsScorePage() {
           (err?.data?.code?.startsWith("LIMIT_") ||
             errStr.includes("LIMIT_ATS_EXCEEDED") ||
             errStr.toLowerCase().includes("limit reached")));
-      
+
       if (isLimitError) {
         setIsLimitExceeded(true);
         const unlockIso = err?.data?.unlockAt || null;
@@ -633,8 +633,8 @@ export default function AtsScorePage() {
                 (err?.data?.message && !String(err?.data?.message).includes("<html"))
                   ? err.data.message
                   : (!errStr.includes("<html") && !errStr.includes("<!DOCTYPE") && errStr.length < 200)
-                  ? errStr
-                  : "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
+                    ? errStr
+                    : "Free tier is limited to 3 ATS checks per 12 hours. Upgrade to Outly Pro for unlimited scans.",
             },
           })
         );
@@ -643,7 +643,7 @@ export default function AtsScorePage() {
           errStr.includes("<html") ||
           errStr.includes("<!DOCTYPE") ||
           errStr.includes("challenges.cloudflare.com");
-        
+
         if (isCloudflareBlock) {
           toast({
             variant: "destructive",
@@ -712,7 +712,7 @@ export default function AtsScorePage() {
       </header>
 
       <div className="ats-workspace">
-        
+
         {/* ─── LEFT COLUMN: UPLOAD / PREVIEW ─── */}
         <div className="ats-input-column">
           <section className="ats-panel ats-input-panel">
@@ -794,11 +794,10 @@ export default function AtsScorePage() {
                         if (fileInputRef.current) fileInputRef.current.value = "";
                         fileInputRef.current?.click();
                       }}
-                      className={`ats-change-file transition-colors cursor-pointer ${
-                        isLimitExceeded || scanCount >= 3
+                      className={`ats-change-file transition-colors cursor-pointer ${isLimitExceeded || scanCount >= 3
                           ? "is-limit"
                           : ""
-                      }`}
+                        }`}
                       title={isLimitExceeded || scanCount >= 3 ? "Free limit reached" : "Select another resume file"}
                     >
                       {isLimitExceeded || scanCount >= 3 ? (
@@ -881,9 +880,8 @@ export default function AtsScorePage() {
                           }
                           fileInputRef.current?.click();
                         }}
-                        className={`resume-primary-action ats-primary-button cursor-pointer ${
-                          isLimitExceeded || scanCount >= 3 ? "bg-neutral-900 hover:bg-black" : ""
-                        }`}
+                        className={`resume-primary-action ats-primary-button cursor-pointer ${isLimitExceeded || scanCount >= 3 ? "bg-neutral-900 hover:bg-black" : ""
+                          }`}
                       >
                         {isLimitExceeded || scanCount >= 3 ? (
                           <>
@@ -950,64 +948,72 @@ export default function AtsScorePage() {
           </div>
 
           <div className="ats-report-body">
-            <div className="ats-report-topline">
-              <span className="ats-report-caption">OVERALL SCORE</span>
-            </div>
-
-            {/* Score placeholder or Live score */}
-            <div className="ats-score-summary">
-              {!result ? (
-                <div className="ats-empty-score"><strong>—</strong><span>/ 100</span><p>Your score and checks will appear here.</p></div>
-              ) : (
-                <div className="ats-score-result">
-                  <div className="ats-score-number"><AnimatedNumber className="ats-score-value" value={result.score} /><span className="ats-score-unit">/ 100</span></div>
-                  <span className={`ats-score-label ${result.score >= 80 ? "is-strong" : result.score >= 50 ? "is-review" : "is-low"}`}>
-                    {result.isValidResume === false ? "Resume not recognized" : result.score >= 80 ? "Strong foundation" : result.score >= 50 ? "Room to improve" : "Needs attention"}
-                  </span>
-                  <div className="ats-score-track"><span style={{ width: `${Math.max(0, Math.min(100, result.score))}%` }} /></div>
-                  {result.analysis_source && result.isValidResume !== false && (
-                    <div className="ats-analysis-provenance">
-                      <span className={`ats-analysis-source ${result.analysis_source === "python_gemini" ? "is-ai" : ""}`}>
-                        {result.analysis_source === "python_gemini" ? "Python ATS score + Gemini feedback" : "Python ATS score only"}
-                      </span>
-                      {result.analysis_notice && <small>{result.analysis_notice}</small>}
-                    </div>
-                  )}
+            {!result ? (
+              <div className="py-16 px-4 text-center flex flex-col items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-[#0f766e] flex items-center justify-center mb-3.5">
+                  <FileText className="w-5 h-5" />
                 </div>
-              )}
-            </div>
-
-            {result?.breakdown && (
-              <div className="ats-breakdown-grid">
-                {[["Skills", result.breakdown.skills_match], ["Experience", result.breakdown.experience_match], ["Readability", result.breakdown.formatting_readability], ["Impact", result.breakdown.impact_metrics]].map(([label, score]) => (
-                  <div className="ats-breakdown-item" key={String(label)}><span>{label}</span><strong>{score}<small>/100</small></strong></div>
-                ))}
+                <h3 className="text-[15px] font-semibold text-neutral-900 tracking-tight m-0">
+                  No scan yet
+                </h3>
+                <p className="text-[12.5px] text-neutral-500 mt-1.5 max-w-xs leading-relaxed m-0">
+                  Upload a resume on the left to view your ATS score, keyword breakdown, and compatibility checks.
+                </p>
               </div>
-            )}
+            ) : (
+              <>
+                <div className="ats-report-topline">
+                  <span className="ats-report-caption">Overall score</span>
+                </div>
 
-            <div className="ats-factor-section">
-              <div className="ats-section-heading"><h3>Compatibility checks</h3><span>{result ? `${FACTORS.filter((factor) => factor.passed).length} / ${FACTORS.length} clear` : "Ready when you are"}</span></div>
-              <div className="ats-factors-grid">
-              {FACTORS.map((factor) => {
-                const status = result ? factor.passed : null;
-                return (
-                  <div key={factor.id} className={`ats-factor ${status === true ? "is-pass" : status === false ? "is-flagged" : "is-pending"}`}>
-                    <div className="ats-factor-status">
-                      {status === true ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : status === false ? (
-                        <span className="ats-factor-dot" />
-                      ) : (
-                        <span className="ats-factor-dot" />
-                      )}
-                    </div>
-                    <span className="ats-factor-label">{factor.label}</span>
-                    <small>{factor.category}</small>
+                <div className="ats-score-summary">
+                  <div className="ats-score-result">
+                    <div className="ats-score-number"><AnimatedNumber className="ats-score-value" value={result.score} /><span className="ats-score-unit">/ 100</span></div>
+                    <span className={`ats-score-label ${result.score >= 80 ? "is-strong" : result.score >= 50 ? "is-review" : "is-low"}`}>
+                      {result.isValidResume === false ? "Resume not recognized" : result.score >= 80 ? "Strong foundation" : result.score >= 50 ? "Room to improve" : "Needs attention"}
+                    </span>
+                    <div className="ats-score-track"><span style={{ width: `${Math.max(0, Math.min(100, result.score))}%` }} /></div>
+                    {result.analysis_source && result.isValidResume !== false && (
+                      <div className="ats-analysis-provenance">
+                        <span className={`ats-analysis-source ${result.analysis_source === "python_gemini" ? "is-ai" : ""}`}>
+                          {result.analysis_source === "python_gemini" ? "Python ATS score + Gemini feedback" : "Python ATS score only"}
+                        </span>
+                        {result.analysis_notice && <small>{result.analysis_notice}</small>}
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-              </div>
-            </div>
+                </div>
+
+                {result.breakdown && (
+                  <div className="ats-breakdown-grid">
+                    {[["Skills", result.breakdown.skills_match], ["Experience", result.breakdown.experience_match], ["Readability", result.breakdown.formatting_readability], ["Impact", result.breakdown.impact_metrics]].map(([label, score]) => (
+                      <div className="ats-breakdown-item" key={String(label)}><span>{label}</span><strong>{score}<small>/100</small></strong></div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="ats-factor-section">
+                  <div className="ats-section-heading">
+                    <h3>Compatibility checks</h3>
+                    <span>{`${FACTORS.filter((factor) => factor.passed).length} of ${FACTORS.length} passed`}</span>
+                  </div>
+                  <div className="ats-factors-grid">
+                    {FACTORS.map((factor) => {
+                      const passed = Boolean(factor.passed);
+                      return (
+                        <div key={factor.id} className={`ats-factor ${passed ? "is-pass" : "is-flagged"}`}>
+                          <div className="ats-factor-status">
+                            {passed ? <Check className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3 h-3" />}
+                          </div>
+                          <span className="ats-factor-label">{factor.label}</span>
+                          <small>{factor.category}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Detailed recommendations if result is present */}
             {result && (
