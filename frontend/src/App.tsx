@@ -1,8 +1,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
-import { useEffect, lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes, useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useRef, lazy, Suspense } from "react";
+import { API_BASE } from "@/lib/api";
 import { LazyMotion, domAnimation } from "motion/react";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import Landing from "./pages/Landing";
@@ -27,6 +28,7 @@ const ResumeVault = lazy(() => import("./pages/ResumeVault"));
 const Pricing = lazy(() => import("./pages/Pricing"));
 const Support = lazy(() => import("./pages/Support"));
 const MobileHub = lazy(() => import("./pages/MobileHub"));
+const AdminPage = lazy(() => import("./pages/Admin"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +56,37 @@ const MobileRedirect = ({ to, element }: MobileRedirectProps) => {
   return <>{element}</>;
 };
 
+const PageVisitTracker = () => {
+  const location = useLocation();
+  const lastTrackedRef = useRef<{ path: string; at: number }>({ path: "", at: 0 });
+
+  useEffect(() => {
+    if (location.pathname.startsWith("/admin")) return;
+    const path = location.pathname + location.search;
+    const now = Date.now();
+    if (lastTrackedRef.current.path === path && now - lastTrackedRef.current.at < 2000) {
+      return;
+    }
+    lastTrackedRef.current = { path, at: now };
+
+    const token = localStorage.getItem("outly_token");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    fetch(`${API_BASE}/analytics/visit`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        path: location.pathname,
+        referrer: document.referrer || "",
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  }, [location.pathname, location.search]);
+
+  return null;
+};
+
 const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
@@ -61,6 +94,7 @@ const App = () => {
         <LazyMotion features={domAnimation}>
           <Toaster />
           <BrowserRouter future={{ v7_startTransition: true }}>
+            <PageVisitTracker />
             <GlobalPageTransitionInterceptor />
             <LimitReachedModal />
             <DemoSignupModal />
@@ -83,6 +117,14 @@ const App = () => {
               <Route
                 path="/signup"
                 element={<Login />}
+              />
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<PageSkeleton />}>
+                    <AdminPage />
+                  </Suspense>
+                }
               />
 
               {/* Protected/Workspace Dashboard Pages — App shell stays mounted */}

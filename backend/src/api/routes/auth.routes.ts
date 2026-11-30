@@ -10,6 +10,7 @@ import { connectDB } from "../../db/connection.js";
 import { sendWelcomeMail, sendUpgradeMail } from "../../automation/coldmail/mailSender.js";
 import { logger } from "../../lib/logger.js";
 import { getClientIp } from "../../lib/ip.js";
+import { logAudit } from "../../lib/audit.js";
 import mongoose from "mongoose";
 
 const router = Router();
@@ -318,6 +319,17 @@ B.S. in Computer Science | UC Berkeley (2015 - 2019)`,
       { expiresIn: "25m" }
     );
 
+    logAudit({
+      req,
+      userId: demoUserId.toString(),
+      userEmail: demoEmail,
+      userName: "Alex (Demo)",
+      isDemo: true,
+      category: "auth",
+      action: "demo_start",
+      summary: "Started Try Demo session",
+    });
+
     res.status(201).json({
       token,
       user: {
@@ -384,6 +396,17 @@ router.post("/signup", async (req, res) => {
     );
 
     const token = signAuthJwt(user);
+    logAudit({
+      req,
+      userId: user._id.toString(),
+      userEmail: user.email,
+      userName: user.fullName || "",
+      isDemo: false,
+      category: "auth",
+      action: "signup_email",
+      summary: `Signed up with email (${user.email})`,
+    });
+
     res.status(201).json({
       token,
       user: serializePublicUser(user),
@@ -507,6 +530,16 @@ router.post("/google", async (req, res) => {
     }
 
     const token = signAuthJwt(user);
+    logAudit({
+      req,
+      userId: user._id.toString(),
+      userEmail: user.email,
+      userName: user.fullName || "",
+      isDemo: false,
+      category: "auth",
+      action: "login_google",
+      summary: `Signed in with Google (${user.email})`,
+    });
     res.json({
       token,
       user: serializePublicUser(user),
@@ -558,6 +591,16 @@ router.post("/login", async (req, res) => {
     }
 
     const token = signAuthJwt(user);
+    logAudit({
+      req,
+      userId: user._id.toString(),
+      userEmail: user.email,
+      userName: user.fullName || "",
+      isDemo: false,
+      category: "auth",
+      action: "login_email",
+      summary: `Signed in with email (${user.email})`,
+    });
     res.json({
       token,
       user: serializePublicUser(user),

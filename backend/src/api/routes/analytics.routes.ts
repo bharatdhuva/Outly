@@ -1,9 +1,55 @@
-import { Router, Response } from "express";
-import { Company as CompanyModel } from "../../db/models.js";
+import { Router, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import { Company as CompanyModel, PageVisit as PageVisitModel } from "../../db/models.js";
 import { logger } from "../../lib/logger.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
+import { getClientIp } from "../../lib/ip.js";
+import { env } from "../../config/env.js";
 
 const router = Router();
+
+// Public lightweight page visit tracker (stores visits in MongoDB `pagevisits` collection)
+router.post("/visit", async (req: Request, res: Response) => {
+  try {
+    const ip = getClientIp(req);
+    const rawPath = typeof req.body?.path === "string" ? req.body.path.trim() : "/";
+    const path = (rawPath || "/").slice(0, 256);
+    const rawReferrer = typeof req.body?.referrer === "string" ? req.body.referrer : (req.headers.referer || "");
+    const referrer = String(rawReferrer).slice(0, 512);
+    const userAgent = String(req.headers["user-agent"] || "").slice(0, 300);
+    const country = String(req.headers["x-vercel-ip-country"] || req.headers["cf-ipcountry"] || "").slice(0, 64);
+    const city = String(req.headers["x-vercel-ip-city"] || "").slice(0, 128);
+
+    let userId: string | undefined;
+    let isDemo = false;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      try {
+        const decoded = jwt.verify(authHeader.split(" ")[1], env.JWT_SECRET) as any;
+        if (decoded?.id) userId = String(decoded.id);
+        isDemo = Boolean(decoded?.isDemo);
+      } catch {
+        // Ignore invalid/expired token for anonymous visit logging
+      }
+    }
+
+    await PageVisitModel.create({
+      ip,
+      path,
+      referrer,
+      userAgent,
+      country,
+      city,
+      ...(userId ? { userId } : {}),
+      isDemo,
+    });
+
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    logger.warn("Page visit tracking warning:", { error: String(error) });
+    res.status(200).json({ ok: false });
+  }
+});
 
 // Protect all analytics routes
 router.use(requireAuth);

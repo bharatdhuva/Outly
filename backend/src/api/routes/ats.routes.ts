@@ -1,6 +1,8 @@
 import { Router, Response } from "express";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
+import { uploadToCloudinary } from "../../lib/cloudinary.js";
+import { logAudit } from "../../lib/audit.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { checkAtsLimit, checkTailorLimit } from "../../middleware/limits.js";
 import { verifyDemoSession, checkDemoQuota } from "../../middleware/demoGuard.js";
@@ -482,6 +484,12 @@ router.post("/parse-file", checkDemoQuota("resume_upload"), checkAtsLimit, uploa
   const filePath = req.file.path;
   const originalName = req.file.originalname;
 
+  // Store every ATS-uploaded resume in Cloudinary before parsing/cleanup
+  const cloudinaryUrl = await uploadToCloudinary(
+    filePath,
+    `outly/ats_uploads/${req.user?.id || "guest"}`
+  );
+
   // 1. Primary: Fast, direct local parser (PDF via pdf-parse, DOCX via mammoth, TXT)
   try {
     const text = await parseResumeLocally(filePath, originalName);
@@ -489,9 +497,18 @@ router.post("/parse-file", checkDemoQuota("resume_upload"), checkAtsLimit, uploa
       if (fs.existsSync(filePath)) {
         try { fs.unlinkSync(filePath); } catch (_) { }
       }
+      logAudit({
+        req,
+        category: "ats",
+        action: "ats_upload",
+        summary: `Uploaded resume "${originalName}" for ATS`,
+        cloudinaryUrl,
+        details: { filename: originalName, contentPreview: text.trim().slice(0, 1500) },
+      });
       return res.json({
         filename: originalName,
         content: text.trim(),
+        ...(cloudinaryUrl ? { cloudinaryUrl } : {}),
       });
     }
   } catch (localError: any) {
@@ -520,7 +537,18 @@ router.post("/parse-file", checkDemoQuota("resume_upload"), checkAtsLimit, uploa
       if (response.ok) {
         const data = await response.json();
         if (data && data.content) {
-          return res.json(data);
+          logAudit({
+            req,
+            category: "ats",
+            action: "ats_upload",
+            summary: `Uploaded resume "${originalName}" for ATS`,
+            cloudinaryUrl,
+            details: { filename: originalName, contentPreview: String(data.content).slice(0, 1500) },
+          });
+          return res.json({
+            ...data,
+            ...(cloudinaryUrl ? { cloudinaryUrl } : {}),
+          });
         }
       }
     }
@@ -567,6 +595,17 @@ router.post("/score", checkDemoQuota("ats_check"), checkAtsLimit, async (req: Au
           if (req.user) {
             try {
               await activityQueries.add(req.user.id, "ats_check", "Ran Python ATS resume score check");
+              logAudit({
+                req,
+                category: "ats",
+                action: "ats_check",
+                summary: `Ran ATS score check (Score: ${payload.score ?? payload.overall_score})`,
+                details: {
+                  score: payload.score ?? payload.overall_score,
+                  jdPreview: typeof jd === "string" ? jd.slice(0, 400) : "",
+                  resumePreview: resume.slice(0, 400),
+                },
+              });
             } catch (err) {
               logger.error("Failed to log ATS check activity", { error: String(err), userId: req.user.id });
             }
@@ -604,6 +643,16 @@ router.post("/tailor", checkDemoQuota("ats_tailor"), checkTailorLimit, async (re
   if (req.user) {
     try {
       await activityQueries.add(req.user.id, "ats_tailor", "Tailored resume to job description");
+      logAudit({
+        req,
+        category: "ats",
+        action: "ats_tailor",
+        summary: "Tailored resume to job description",
+        details: {
+          jdPreview: typeof jd === "string" ? jd.slice(0, 400) : "",
+          resumePreview: typeof resume === "string" ? resume.slice(0, 400) : "",
+        },
+      });
     } catch (err) {
       logger.error("Failed to log ATS check activity for tailoring", { error: String(err), userId: req.user.id });
     }
@@ -619,6 +668,15 @@ router.post("/match", checkDemoQuota("ats_check"), checkAtsLimit, async (req: Au
   if (req.user) {
     try {
       await activityQueries.add(req.user.id, "ats_match", "Ran Resume to JD matching");
+      logAudit({
+        req,
+        category: "ats",
+        action: "ats_match",
+        summary: "Ran Resume to JD matching",
+        details: {
+          jdPreview: typeof jd === "string" ? jd.slice(0, 400) : "",
+        },
+      });
     } catch (err) {
       logger.error("Failed to log match activity", { error: String(err) });
     }

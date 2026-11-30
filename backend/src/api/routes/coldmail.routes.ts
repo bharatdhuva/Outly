@@ -10,6 +10,7 @@ import { scrapeCompany } from "../../automation/coldmail/companyScraper.js";
 import { generateMailForCompany } from "../../automation/coldmail/mailGenerator.js";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
+import { logAudit } from "../../lib/audit.js";
 import { isGmailConfigured, sendColdMail } from "../../automation/coldmail/mailSender.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { checkColdMailLimit } from "../../middleware/limits.js";
@@ -118,6 +119,13 @@ router.post("/companies", checkColdMailLimit, async (req: AuthenticatedRequest, 
       error_message: null,
       generated_variants_json: null
     });
+    logAudit({
+      req,
+      category: "coldmail",
+      action: "company_add",
+      summary: `Added company "${company_name}" (${role || "SDE"})`,
+      details: { company_name, hr_email, role, target_person_name },
+    });
     
     res.json({ id: result.id });
   } catch (e) {
@@ -207,6 +215,13 @@ router.post("/generate/:id", checkDemoQuota("coldmail_generate"), checkColdMailL
         type: "coldmail_generate",
         message: `Drafted cold outreach email for ${company.company_name}`
       }).catch(() => {});
+      logAudit({
+        req,
+        category: "coldmail",
+        action: "coldmail_generate",
+        summary: `Generated cold email for ${company.company_name}`,
+        details: { company_name: company.company_name, companyId: id, subject: (result as any)?.subject || "" },
+      });
     }
 
     res.json(result);
@@ -239,6 +254,13 @@ router.post("/generate-all", checkDemoQuota("coldmail_generate"), checkColdMailL
       const r = await generateMailForCompany(c.id, provider, model);
       if (r) count++;
     }
+    logAudit({
+      req,
+      category: "coldmail",
+      action: "coldmail_generate_all",
+      summary: `Generated ${count} cold emails`,
+      details: { generated: count },
+    });
     res.json({ generated: count });
   } catch (e) {
     res.status(500).json({ error: String(e) });

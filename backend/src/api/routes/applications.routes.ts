@@ -1,6 +1,7 @@
 import { Router, Response } from "express";
 import { applicationQueries } from "../../db/queries.js";
 import { logger } from "../../lib/logger.js";
+import { logAudit } from "../../lib/audit.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { verifyDemoSession, blockDemo } from "../../middleware/demoGuard.js";
 
@@ -42,6 +43,14 @@ router.post("/", async (req: AuthenticatedRequest, res: Response) => {
       email_history: JSON.stringify([]),
     });
 
+    logAudit({
+      req,
+      category: "tracker",
+      action: "app_create",
+      summary: `Added job "${company} — ${role}" (${stage || "saved"})`,
+      details: { company, role, stage: stage || "saved", resume_version_used },
+    });
+
     res.json({ success: true, id: result.id });
   } catch (error) {
     logger.error("Failed to insert application", { error: String(error), userId: req.user?.id, source: "applications" });
@@ -75,6 +84,13 @@ router.put("/:id", async (req: AuthenticatedRequest, res: Response) => {
     }
 
     await applicationQueries.update(id, updates, req.user.id);
+    logAudit({
+      req,
+      category: "tracker",
+      action: "app_update",
+      summary: `Updated job "${updates.company || app.company} — ${updates.role || app.role}"${updates.stage ? ` → ${updates.stage}` : ""}`,
+      details: updates,
+    });
     res.json({ success: true });
   } catch (error) {
     logger.error(`Failed to update application ID ${req.params.id}`, { error: String(error), userId: req.user?.id, source: "applications" });

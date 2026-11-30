@@ -139,3 +139,43 @@ const IpUsageSchema = new mongoose.Schema({
 });
 IpUsageSchema.index({ ip: 1, scope: 1, feature: 1, createdAt: -1 });
 export const IpUsage = mongoose.model("IpUsage", IpUsageSchema);
+
+// 11. Page Visit / Visitor Tracking Model
+const PageVisitSchema = new mongoose.Schema({
+  ip: { type: String, required: true },
+  path: { type: String, required: true },
+  referrer: { type: String, default: "" },
+  userAgent: { type: String, default: "" },
+  country: { type: String, default: "" },
+  city: { type: String, default: "" },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  isDemo: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+});
+PageVisitSchema.index({ createdAt: -1 });
+PageVisitSchema.index({ ip: 1, createdAt: -1 });
+export const PageVisit = mongoose.model("PageVisit", PageVisitSchema);
+
+// 12. Permanent Admin Audit Log (never auto-deleted, even for expired demo users)
+const AuditLogSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  userEmail: { type: String, default: "" },
+  userName: { type: String, default: "" },
+  isDemo: { type: Boolean, default: false },
+  ip: { type: String, default: "" },
+  category: {
+    type: String,
+    enum: ["auth", "ats", "resume", "job_search", "tracker", "coldmail"],
+    required: true,
+  },
+  action: { type: String, required: true },
+  summary: { type: String, required: true },
+  cloudinaryUrl: { type: String, default: "" },
+  details: { type: mongoose.Schema.Types.Mixed },
+  createdAt: { type: Date, default: Date.now },
+});
+AuditLogSchema.index({ createdAt: -1 });
+AuditLogSchema.index({ userId: 1, createdAt: -1 });
+AuditLogSchema.index({ userEmail: 1, createdAt: -1 });
+AuditLogSchema.index({ category: 1, createdAt: -1 });
+export const AuditLog = mongoose.model("AuditLog", AuditLogSchema);

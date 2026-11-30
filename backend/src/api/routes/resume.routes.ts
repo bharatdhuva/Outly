@@ -7,6 +7,7 @@ import { checkResumeLimit } from "../../middleware/limits.js";
 import { verifyDemoSession, blockDemo, checkDemoQuota } from "../../middleware/demoGuard.js";
 import { ActivityLog as ActivityLogModel } from "../../db/models.js";
 import { uploadToCloudinary } from "../../lib/cloudinary.js";
+import { logAudit } from "../../lib/audit.js";
 import { uploadResume } from "../../middleware/upload.js";
 import path from "path";
 import fs from "fs";
@@ -240,6 +241,14 @@ router.post("/upload", checkDemoQuota("resume_upload"), uploadResume.single("fil
         type: "resume_upload",
         message: `Uploaded resume version "${dbResult.filename}"`
       }).catch(() => { });
+      logAudit({
+        req,
+        category: "resume",
+        action: "resume_upload",
+        summary: `Uploaded resume "${dbResult.filename}" (${label})`,
+        cloudinaryUrl: dbResult.cloudinaryUrl,
+        details: { filename: dbResult.filename, label, resumeId: dbResult.id },
+      });
     }
 
     res.json({

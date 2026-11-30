@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import axios from "axios";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
+import { logAudit } from "../../lib/audit.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { ActivityLog } from "../../db/models.js";
 import { activityQueries } from "../../db/queries.js";
@@ -127,6 +128,13 @@ router.post("/jobs", async (req: AuthenticatedRequest, res: Response) => {
     // Log the successful search activity
     try {
       await activityQueries.add(req.user.id, "job_search", `Searched jobs for role: ${role}`);
+      logAudit({
+        req,
+        category: "job_search",
+        action: "job_search",
+        summary: `Searched jobs for "${role}" (${allJobs.length} results)`,
+        details: { role, location: req.body?.location || "", experience: req.body?.experience || "", resultCount: allJobs.length },
+      });
     } catch (err) {
       logger.error("Error saving job search activity log:", err);
     }
