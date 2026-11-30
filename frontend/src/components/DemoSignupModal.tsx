@@ -138,10 +138,7 @@ export function DemoSignupModal() {
   return (
     <Dialog
       open={open}
-      onOpenChange={(val) => {
-        if (!val && isExpired) return;
-        setOpen(val);
-      }}
+      onOpenChange={setOpen}
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto w-[90%] max-w-[420px] select-none p-0 border border-outly-border bg-outly-cream shadow-lg rounded-2xl">
         <div className="relative bg-outly-cream p-6 text-center flex flex-col">

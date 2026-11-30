@@ -930,6 +930,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isDemo) return;
+    let hasNotifiedExpiry = false;
 
     const checkTime = () => {
       let expTime: number | null = null;
@@ -951,7 +952,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       if (expTime) {
         const diff = Math.max(0, Math.floor((expTime - Date.now()) / 1000));
         setDemoTimeLeft(diff);
-        if (diff <= 0) {
+        if (diff <= 0 && !hasNotifiedExpiry) {
+          hasNotifiedExpiry = true;
           window.dispatchEvent(
             new CustomEvent("outly_demo_modal", {
               detail: {
