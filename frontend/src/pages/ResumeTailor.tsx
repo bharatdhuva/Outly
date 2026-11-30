@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { 
   Loader2, 
-  UploadCloud, 
+  Upload, 
   X, 
   FileText, 
   Copy, 
@@ -43,7 +43,8 @@ import {
   ArrowUpRight,
   ArrowRight,
   Trash2,
-  ClipboardPaste
+  ClipboardPaste,
+  Briefcase
 } from "lucide-react";
 import { FileUploadCard, UploadedFile } from "@/components/ui/file-upload-card";
 import "./ResumeTailor.css";
@@ -924,14 +925,101 @@ export default function ResumeTailorPage() {
       <div className="tailor-input-grid grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         
         {/* Left Column: 01 Job description */}
-        <div className="tailor-input-column space-y-2 flex flex-col">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-neutral-900">
-              Job description
-            </h2>
-            <div className="flex items-center gap-1.5">
-              {jobDesc.trim().length > 0 && (
-                <>
+        <div className="tailor-input-column flex flex-col">
+          <div className="tailor-field-card flex flex-col gap-3.5">
+            {/* Inside-card Header */}
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(16,185,129,0.08)]">
+                  <Briefcase className="w-[18px] h-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-[14.5px] font-semibold text-neutral-900 leading-tight">
+                    Job Description
+                  </h2>
+                  <p className="text-[11.5px] text-neutral-500 mt-0.5 leading-snug">
+                    Paste the target job posting to tailor your resume
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      if (!navigator.clipboard?.readText) {
+                        jdTextareaRef.current?.focus();
+                        toast({
+                          title: "Paste manually",
+                          description: "Tap inside the box and paste (Ctrl+V or long-press → Paste).",
+                        });
+                        return;
+                      }
+                      const clipText = await navigator.clipboard.readText();
+                      if (!clipText || !clipText.trim()) {
+                        toast({
+                          title: "Clipboard is empty",
+                          description: "Copy a job description first, then tap Paste.",
+                        });
+                        return;
+                      }
+                      setJobDesc(clipText);
+                      jdTextareaRef.current?.focus();
+                      toast({
+                        title: "Job description pasted",
+                        description: "Loaded from your clipboard.",
+                      });
+                    } catch {
+                      jdTextareaRef.current?.focus();
+                      toast({
+                        title: "Clipboard permission needed",
+                        description: "Allow clipboard access or paste directly inside the box.",
+                      });
+                    }
+                  }}
+                  title="Paste last copied job description"
+                  aria-label="Paste last copied job description"
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 active:scale-95 transition-all cursor-pointer touch-manipulation"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Paste</span>
+                </button>
+                {jobDesc.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setJobDesc("");
+                      jdTextareaRef.current?.focus();
+                    }}
+                    title="Clear job description"
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200/70 bg-red-50/70 hover:bg-red-100/70 px-2 py-1 text-[11px] font-medium text-red-600 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Inner Textarea Box */}
+            <div className="flex-1 flex flex-col rounded-xl border border-neutral-200/90 bg-[#fcfcfa] p-3 focus-within:border-emerald-600/50 focus-within:bg-white transition-colors">
+              <textarea
+                ref={jdTextareaRef}
+                className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none min-h-[220px]"
+                placeholder={`Paste the job description here...\n\nExample:\nWe are looking for a Senior Software Engineer...\n\n- JavaScript, TypeScript, React\n- Node.js, REST APIs\n- PostgreSQL, MongoDB\n\nRequirements:\n- 5+ years of experience...`}
+                value={jobDesc}
+                onChange={(e) => setJobDesc(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
+                    e.currentTarget.select();
+                  }
+                }}
+              />
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-200/60 mt-2">
+                <span className="text-[10.5px] font-mono text-neutral-400">
+                  {jobDesc.trim() ? `${jobDesc.trim().split(/\s+/).length} words` : "0 words"}
+                </span>
+                {jobDesc.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -940,105 +1028,39 @@ export default function ResumeTailorPage() {
                         jdTextareaRef.current.select();
                       }
                     }}
-                    title="Select all text (Ctrl+A)"
-                    className="text-[11px] font-medium text-neutral-500 hover:text-neutral-900 px-2 py-0.5 rounded-md hover:bg-neutral-100 transition-colors cursor-pointer flex items-center gap-1"
+                    className="text-[10.5px] font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
                   >
                     Select all
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setJobDesc("");
-                      if (jdTextareaRef.current) {
-                        jdTextareaRef.current.focus();
-                      }
-                    }}
-                    title="Clear job description"
-                    className="text-[11px] font-medium text-red-600 hover:text-red-700 px-2 py-0.5 rounded-md hover:bg-red-50 transition-colors cursor-pointer flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Clear</span>
-                  </button>
-                  <span className="text-neutral-300">·</span>
-                </>
-              )}
-              <span className="text-[11px] font-mono text-neutral-400">
-                {jobDesc.trim() ? `${jobDesc.trim().split(/\s+/).length} words` : "0 words"}
-              </span>
+                )}
+              </div>
             </div>
-          </div>
-
-          <div className="tailor-field-card relative flex flex-col">
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  if (!navigator.clipboard?.readText) {
-                    jdTextareaRef.current?.focus();
-                    toast({
-                      title: "Paste manually",
-                      description: "Tap inside the box and paste (Ctrl+V or long-press → Paste).",
-                    });
-                    return;
-                  }
-                  const clipText = await navigator.clipboard.readText();
-                  if (!clipText || !clipText.trim()) {
-                    toast({
-                      title: "Clipboard is empty",
-                      description: "Copy a job description first, then tap Paste.",
-                    });
-                    return;
-                  }
-                  setJobDesc(clipText);
-                  jdTextareaRef.current?.focus();
-                  toast({
-                    title: "Job description pasted",
-                    description: "Loaded from your clipboard.",
-                  });
-                } catch {
-                  jdTextareaRef.current?.focus();
-                  toast({
-                    title: "Clipboard permission needed",
-                    description: "Allow clipboard access or paste directly inside the box.",
-                  });
-                }
-              }}
-              title="Paste last copied job description"
-              aria-label="Paste last copied job description"
-              className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-neutral-700 shadow-sm hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 transition-all cursor-pointer touch-manipulation"
-            >
-              <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Paste</span>
-            </button>
-            <textarea
-              ref={jdTextareaRef}
-              className="flex-1 w-full resize-none border-0 bg-transparent pr-20 text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
-              placeholder="Paste the job description here..."
-              value={jobDesc}
-              onChange={(e) => setJobDesc(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
-                  e.currentTarget.select();
-                }
-              }}
-            />
           </div>
         </div>
 
         {/* Right Column: 02 Your resume */}
-        <div className="tailor-input-column space-y-2 flex flex-col">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-zinc-900">
-              Your resume
-            </h2>
-          </div>
+        <div className="tailor-input-column flex flex-col">
+          <div className="tailor-field-card tailor-resume-card flex flex-col overflow-hidden gap-3.5">
+            {/* Inside-card Header */}
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(16,185,129,0.08)]">
+                <FileText className="w-[18px] h-[18px]" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-[14.5px] font-semibold text-neutral-900 leading-tight">
+                  Your Resume
+                </h2>
+                <p className="text-[11.5px] text-neutral-500 mt-0.5 leading-snug">
+                  Upload a file or select a saved version from your Vault
+                </p>
+              </div>
+            </div>
 
-          <div className="tailor-field-card tailor-resume-card flex flex-col overflow-hidden">
             <input
               type="file"
               ref={fileInputRef}
               className="hidden"
-              accept=".pdf,.docx,.txt"
+              accept=".pdf,.docx,.doc,.txt"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) processResumeFile(file);
@@ -1079,21 +1101,29 @@ export default function ResumeTailorPage() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className={`flex-1 flex flex-col items-center justify-center text-center p-6 transition-colors cursor-pointer ${
-                    isDragging ? "bg-neutral-100/70" : "hover:bg-[#fafaf8]"
+                  className={`flex-1 flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed transition-all cursor-pointer min-h-[240px] ${
+                    isDragging
+                      ? "border-emerald-500 bg-emerald-50/40"
+                      : "border-neutral-200/90 bg-[#fcfcfa] hover:border-emerald-600/40 hover:bg-emerald-50/15"
                   }`}
                 >
-                  <p className="text-xl sm:text-2xl font-normal text-neutral-800">
-                    Drop your resume here
+                  <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-[#0f766e] flex items-center justify-center mb-4">
+                    <Upload className="w-6 h-6 stroke-[2]" />
+                  </div>
+                  <p className="text-[16px] font-semibold text-neutral-900 tracking-tight">
+                    Drag & drop your resume
                   </p>
-                  <p className="text-xs text-neutral-500 mt-2">
-                    or <span className="underline underline-offset-2 text-neutral-800 font-medium">browse files</span>
+                  <p className="text-[13px] text-neutral-500 mt-1.5">
+                    or <span className="underline underline-offset-4 text-[#0f766e] font-semibold">browse files</span>
+                  </p>
+                  <p className="text-[11.5px] text-neutral-400 mt-3.5">
+                    PDF, DOCX, DOC, TXT (max 5 MB)
                   </p>
 
                   {resumes.length > 0 && (
                     <div className="mt-5 w-full max-w-xs" onClick={(e) => e.stopPropagation()}>
                       <select
-                        className="w-full text-[11px] bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5 text-neutral-600 focus:outline-none focus:border-neutral-400 cursor-pointer"
+                        className="w-full text-[11.5px] bg-white border border-neutral-200 rounded-lg px-3 py-2 text-neutral-700 shadow-xs focus:outline-none focus:border-emerald-600/50 cursor-pointer"
                         value={selectedVaultId}
                         onChange={(e) => handleVaultSelect(e.target.value)}
                       >

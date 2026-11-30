@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Loader2,
-  UploadCloud,
+  Upload,
   AlertTriangle,
   RefreshCw,
   Check,
@@ -914,10 +914,10 @@ export default function AtsScorePage() {
                   onDrop={handleDrop}
                   className={`ats-dropzone transition-all cursor-pointer ${isDragging ? "is-dragging" : ""}`}
                 >
-                  <span className="ats-upload-icon"><UploadCloud size={24} /></span>
-                  <h3>Drop your resume here</h3>
+                  <span className="ats-upload-icon"><Upload size={24} strokeWidth={2} /></span>
+                  <h3>Drag & drop your resume</h3>
                   <p>or <span>browse files</span></p>
-                  <small>PDF, DOCX, or TXT · up to 5 MB</small>
+                  <small>PDF, DOCX, DOC, TXT (max 5 MB)</small>
                 </div>
 
                 {resumes.length > 0 && (
