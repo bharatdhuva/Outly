@@ -189,7 +189,7 @@ def build_embedding_service(settings: Settings | None = None) -> CachedEmbedding
     if settings.has_gemini_key:
         try:
             provider: EmbeddingProvider = GeminiEmbeddingProvider(
-                api_key=settings.gemini_api_key,
+                api_key=settings.gemini_api_keys[0],
                 model=settings.gemini_embedding_model,
                 timeout=settings.embedding_timeout_seconds,
                 retries=settings.llm_max_retries,

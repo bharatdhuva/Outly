@@ -190,7 +190,7 @@ router.post("/generate/:id", checkDemoQuota("coldmail_generate"), checkColdMailL
 
     const provider = (req.body.provider as "gemini" | "grok" | "openrouter") || "gemini";
     const providerKey = provider === "gemini"
-      ? env.GEMINI_API_KEY
+      ? (env.GEMINI_API_KEY || env.ALTER_GEMINI_API)
       : provider === "openrouter"
         ? env.OPENROUTER_API_KEY
         : env.GROK_API_KEY;
@@ -235,7 +235,7 @@ router.post("/generate-all", checkDemoQuota("coldmail_generate"), checkColdMailL
     if (!req.user) return res.status(401).json({ error: "Unauthorized" });
     const provider = (req.body.provider as "gemini" | "grok" | "openrouter") || "gemini";
     const providerKey = provider === "gemini"
-      ? env.GEMINI_API_KEY
+      ? (env.GEMINI_API_KEY || env.ALTER_GEMINI_API)
       : provider === "openrouter"
         ? env.OPENROUTER_API_KEY
         : env.GROK_API_KEY;

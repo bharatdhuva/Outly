@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     gemini_api_key: str = ""
+    alter_gemini_api: str = ""
     gemini_model: str = "gemini-2.5-flash"
     gemini_embedding_model: str = "text-embedding-004"
 
@@ -37,7 +38,7 @@ class Settings(BaseSettings):
 
     internal_api_key: str = ""
 
-    @field_validator("gemini_api_key", mode="before")
+    @field_validator("gemini_api_key", "alter_gemini_api", mode="before")
     @classmethod
     def _strip_key(cls, value: object) -> str:
         return str(value or "").strip()
@@ -51,8 +52,16 @@ class Settings(BaseSettings):
         return str(os.getenv("PYTHON_ATS_INTERNAL_KEY", "")).strip()
 
     @property
+    def gemini_api_keys(self) -> list[str]:
+        keys: list[str] = []
+        for k in (self.gemini_api_key, self.alter_gemini_api):
+            if k and k not in keys:
+                keys.append(k)
+        return keys
+
+    @property
     def has_gemini_key(self) -> bool:
-        return bool(self.gemini_api_key)
+        return bool(self.gemini_api_keys)
 
     @property
     def match_weights(self) -> tuple[float, float, float]:

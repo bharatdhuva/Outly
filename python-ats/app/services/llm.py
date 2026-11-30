@@ -65,6 +65,7 @@ class LlmClient:
 
     async def _invoke_rest_json(
         self,
+        api_key: str,
         model_name: str,
         schema: type[BaseModel],
         system_text: str,
@@ -74,7 +75,7 @@ class LlmClient:
     ) -> BaseModel:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent?key={self.settings.gemini_api_key}"
+            f"{model_name}:generateContent?key={api_key}"
         )
         payload = {
             "systemInstruction": {"parts": [{"text": system_text}]},
@@ -127,52 +128,54 @@ class LlmClient:
         rest_human = human_prompt.format(**variables)
 
         last_error: Exception | None = None
-        for model_name in self._model_candidates():
-            # 1. Primary: LangChain structured output
-            try:
-                model = ChatGoogleGenerativeAI(
-                    model=model_name,
-                    google_api_key=self.settings.gemini_api_key,
-                    temperature=temperature,
-                    max_retries=0,
-                )
-                structured = model.with_structured_output(schema)
-                chain = prompt | structured
-                result = await asyncio.wait_for(
-                    chain.ainvoke(variables),
-                    timeout=timeout_seconds,
-                )
-                if result is not None:
-                    if isinstance(result, schema):
-                        return result
-                    return schema.model_validate(result)
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-                logger.warning(
-                    "llm_structured_failed model=%s error=%s detail=%s",
-                    model_name,
-                    type(exc).__name__,
-                    str(exc)[:200],
-                )
+        for api_key in self.settings.gemini_api_keys:
+            for model_name in self._model_candidates():
+                # 1. Primary: LangChain structured output
+                try:
+                    model = ChatGoogleGenerativeAI(
+                        model=model_name,
+                        google_api_key=api_key,
+                        temperature=temperature,
+                        max_retries=0,
+                    )
+                    structured = model.with_structured_output(schema)
+                    chain = prompt | structured
+                    result = await asyncio.wait_for(
+                        chain.ainvoke(variables),
+                        timeout=timeout_seconds,
+                    )
+                    if result is not None:
+                        if isinstance(result, schema):
+                            return result
+                        return schema.model_validate(result)
+                except Exception as exc:  # noqa: BLE001
+                    last_error = exc
+                    logger.warning(
+                        "llm_structured_failed model=%s error=%s detail=%s",
+                        model_name,
+                        type(exc).__name__,
+                        str(exc)[:200],
+                    )
 
-            # 2. Fallback: Direct Gemini REST API JSON mode via httpx
-            try:
-                return await self._invoke_rest_json(
-                    model_name=model_name,
-                    schema=schema,
-                    system_text=rest_system,
-                    human_text=rest_human,
-                    temperature=temperature,
-                    timeout_seconds=timeout_seconds,
-                )
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-                logger.warning(
-                    "llm_rest_fallback_failed model=%s error=%s detail=%s",
-                    model_name,
-                    type(exc).__name__,
-                    str(exc)[:200],
-                )
+                # 2. Fallback: Direct Gemini REST API JSON mode via httpx
+                try:
+                    return await self._invoke_rest_json(
+                        api_key=api_key,
+                        model_name=model_name,
+                        schema=schema,
+                        system_text=rest_system,
+                        human_text=rest_human,
+                        temperature=temperature,
+                        timeout_seconds=timeout_seconds,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    last_error = exc
+                    logger.warning(
+                        "llm_rest_fallback_failed model=%s error=%s detail=%s",
+                        model_name,
+                        type(exc).__name__,
+                        str(exc)[:200],
+                    )
 
         logger.error(
             "llm_call_exhausted error=%s detail=%s",

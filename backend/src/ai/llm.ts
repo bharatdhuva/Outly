@@ -6,9 +6,9 @@ import { logger } from "../lib/logger.js";
  * Validates that GEMINI_API_KEY is configured in the environment.
  */
 function getValidatedApiKey(): string {
-  const apiKey = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+  const apiKey = env.GEMINI_API_KEY || env.ALTER_GEMINI_API || process.env.GEMINI_API_KEY || process.env.ALTER_GEMINI_API;
   if (!apiKey) {
-    logger.warn("GEMINI_API_KEY is not defined in environment variables. AI calls may fail.", {
+    logger.warn("GEMINI_API_KEY / ALTER_GEMINI_API is not defined in environment variables. AI calls may fail.", {
       source: "ai/llm",
     });
   }

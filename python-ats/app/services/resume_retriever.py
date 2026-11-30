@@ -46,7 +46,7 @@ async def retrieve_resume_evidence(resume: str, jd: str, settings: Settings) -> 
 
         embeddings = GoogleGenerativeAIEmbeddings(
             model=settings.gemini_embedding_model,
-            google_api_key=settings.gemini_api_key,
+            google_api_key=settings.gemini_api_keys[0],
         )
         store = InMemoryVectorStore(embeddings)
         await asyncio.wait_for(store.aadd_documents(documents), timeout=settings.embedding_timeout_seconds)

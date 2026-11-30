@@ -62,6 +62,7 @@ export const env = {
   PYTHON_ATS_INTERNAL_KEY: (process.env.PYTHON_ATS_INTERNAL_KEY || "outly_internal_secret_token").trim(),
 
   GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
+  ALTER_GEMINI_API: process.env.ALTER_GEMINI_API ?? "",
   GROK_API_KEY: process.env.GROK_API_KEY ?? "",
   CLAUDE_API_KEY: process.env.CLAUDE_API_KEY ?? "",
   OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY ?? "",

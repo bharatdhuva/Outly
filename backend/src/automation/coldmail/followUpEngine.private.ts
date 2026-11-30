@@ -8,7 +8,7 @@ export interface FollowUpResponse {
 }
 
 export async function generateFollowUp(companyName: string, role: string, originalSubject: string): Promise<FollowUpResponse | null> {
-  const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+  const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY || env.ALTER_GEMINI_API);
   const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const prompt = `You sent a cold email to ${companyName} 5 days ago about a ${role} internship.

@@ -228,22 +228,26 @@ Only return the JSON block, no markdown formatting outside it.`;
     logger.info(`Generating mail for ${companyName} via ${provider} (${modelName})`, { source: "coldmail" });
 
     if (provider === "gemini") {
-      const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+      const apiKeys = Array.from(new Set([env.GEMINI_API_KEY, env.ALTER_GEMINI_API].filter(Boolean)));
       const modelCandidates = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
       let lastErr: any = null;
-      for (const mName of modelCandidates) {
-        try {
-          const model = genAI.getGenerativeModel({ model: mName });
-          const result = await model.generateContent({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
-          });
-          raw = result.response.text().trim();
-          if (raw) break;
-        } catch (e) {
-          lastErr = e;
-          logger.warn(`Gemini model ${mName} failed, trying next candidate...`, { error: String(e), source: "coldmail" });
+      for (const apiKey of apiKeys) {
+        const genAI = new GoogleGenerativeAI(apiKey);
+        for (const mName of modelCandidates) {
+          try {
+            const model = genAI.getGenerativeModel({ model: mName });
+            const result = await model.generateContent({
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
+            });
+            raw = result.response.text().trim();
+            if (raw) break;
+          } catch (e) {
+            lastErr = e;
+            logger.warn(`Gemini model ${mName} failed, trying next candidate...`, { error: String(e), source: "coldmail" });
+          }
         }
+        if (raw) break;
       }
       if (!raw) {
         throw new Error(`Gemini API failed across all models: ${String(lastErr)}`);
