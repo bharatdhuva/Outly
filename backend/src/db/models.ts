@@ -124,3 +124,18 @@ const ResumeVaultSchema = new mongoose.Schema({
 ResumeVaultSchema.index({ userId: 1, createdAt: -1 });
 ResumeVaultSchema.index({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 });
 export const ResumeVault = mongoose.model("ResumeVault", ResumeVaultSchema);
+
+// 10. IP Usage Tracking Model (prevents multi-browser / multi-account bypass)
+const IpUsageSchema = new mongoose.Schema({
+  ip: { type: String, required: true },
+  scope: { type: String, enum: ["demo", "free"], required: true },
+  feature: {
+    type: String,
+    enum: ["demo_session", "ats_check", "ats_tailor", "coldmail_generate", "resume_upload", "company_lead"],
+    required: true,
+  },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  createdAt: { type: Date, default: Date.now },
+});
+IpUsageSchema.index({ ip: 1, scope: 1, feature: 1, createdAt: -1 });
+export const IpUsage = mongoose.model("IpUsage", IpUsageSchema);

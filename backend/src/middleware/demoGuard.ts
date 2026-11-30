@@ -1,6 +1,9 @@
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "./auth.js";
-import { ActivityLog as ActivityLogModel, User as UserModel } from "../db/models.js";
+import { ActivityLog as ActivityLogModel, IpUsage as IpUsageModel, User as UserModel } from "../db/models.js";
+import { getClientIp } from "../lib/ip.js";
+
+const DEMO_FEATURE_LIMIT = 3;
 
 /**
  * Middleware that checks if a user is a demo user and verifies session expiry.
@@ -53,11 +56,11 @@ export function blockDemo(actionDescription = "This feature is locked in Demo mo
 }
 
 /**
- * Enforces per-feature limits for demo users:
- * - 1 ATS check
- * - 1 Resume tailor
- * - 1 Cold email generation
- * - 1 Resume upload
+ * Enforces per-feature limits for demo users (3 uses per feature, tracked per user & per IP):
+ * - 3 ATS checks
+ * - 3 Resume tailors
+ * - 3 Cold email generations
+ * - 3 Resume uploads
  */
 export function checkDemoQuota(feature: "ats_check" | "ats_tailor" | "coldmail_generate" | "resume_upload") {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
@@ -66,12 +69,22 @@ export function checkDemoQuota(feature: "ats_check" | "ats_tailor" | "coldmail_g
     }
 
     try {
-      const count = await ActivityLogModel.countDocuments({
-        userId: req.user.id,
-        type: { $in: [feature, `demo_${feature}`] }
-      });
+      const ip = getClientIp(req);
+      const [userCount, ipCount] = await Promise.all([
+        ActivityLogModel.countDocuments({
+          userId: req.user.id,
+          type: { $in: [feature, `demo_${feature}`] }
+        }),
+        ip !== "unknown"
+          ? IpUsageModel.countDocuments({
+              ip,
+              scope: "demo",
+              feature
+            })
+          : Promise.resolve(0)
+      ]);
 
-      if (count >= 1) {
+      if (Math.max(userCount, ipCount) >= DEMO_FEATURE_LIMIT) {
         const featureNames: Record<string, string> = {
           ats_check: "ATS check",
           ats_tailor: "resume tailor",
@@ -83,7 +96,22 @@ export function checkDemoQuota(feature: "ats_check" | "ats_tailor" | "coldmail_g
         return res.status(403).json({
           error: `Demo limit reached for ${name}.`,
           code: "DEMO_LIMIT_REACHED",
-          message: `Demo users get 1 free ${name}. Like what you see? Sign in with Google to unlock unlimited access!`
+          message: `Demo users get ${DEMO_FEATURE_LIMIT} free ${name}s per IP. Sign in with Google to continue!`
+        });
+      }
+
+      if (ip !== "unknown") {
+        res.once("finish", () => {
+          if (res.statusCode >= 200 && res.statusCode < 400) {
+            IpUsageModel.create({
+              ip,
+              scope: "demo",
+              feature,
+              userId: req.user?.id
+            }).catch((err) => {
+              console.error("Error recording demo IP usage:", err);
+            });
+          }
         });
       }
 

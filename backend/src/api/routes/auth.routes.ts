@@ -3,27 +3,22 @@ import axios from "axios";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import { User, Company, Application, ResumeVault, ActivityLog } from "../../db/models.js";
+import { User, Company, Application, ResumeVault, ActivityLog, IpUsage } from "../../db/models.js";
 import { env } from "../../config/env.js";
 import { requireAuth, AuthenticatedRequest } from "../../middleware/auth.js";
 import { connectDB } from "../../db/connection.js";
 import { sendWelcomeMail, sendUpgradeMail } from "../../automation/coldmail/mailSender.js";
 import { logger } from "../../lib/logger.js";
+import { getClientIp } from "../../lib/ip.js";
 import mongoose from "mongoose";
 
 const router = Router();
 
+const DEMO_SESSION_IP_LIMIT = 3;
+
 interface RateEntry {
   count: number;
   resetAt: number;
-}
-
-function getClientIp(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
-  }
-  return req.ip || req.socket?.remoteAddress || "unknown";
 }
 
 function createIpRateLimiter(maxRequests: number, windowMs: number, maxEntries = 5000) {
@@ -148,6 +143,22 @@ router.post("/demo", async (req, res) => {
     await connectDB();
     triggerDemoCleanupIfDue();
 
+    const ip = getClientIp(req);
+    if (ip !== "unknown") {
+      const priorDemoSessions = await IpUsage.countDocuments({
+        ip,
+        scope: "demo",
+        feature: "demo_session",
+      });
+      if (priorDemoSessions >= DEMO_SESSION_IP_LIMIT) {
+        return res.status(403).json({
+          error: "Demo limit reached for this network.",
+          code: "DEMO_ALREADY_USED",
+          message: `You have already used all ${DEMO_SESSION_IP_LIMIT} free demo sessions from this IP address. Continue with Google to get your free account.`,
+        });
+      }
+    }
+
     const now = Date.now();
     const demoUserId = new mongoose.Types.ObjectId();
     const randomHex = crypto.randomBytes(6).toString("hex");
@@ -205,7 +216,7 @@ B.S. in Computer Science | UC Berkeley (2015 - 2019)`,
       }),
       ActivityLog.create({
         userId: demoUserId,
-        type: "ats_check",
+        type: "demo_seed_ats_check",
         message: "Scored resume for 'Staff Full-Stack Engineer' (ATS Score: 88%)",
         meta: JSON.stringify({ score: 88, target: "Staff Full-Stack Engineer" }),
         demoExpiresAt: expiresAt,
@@ -281,6 +292,16 @@ B.S. in Computer Science | UC Berkeley (2015 - 2019)`,
           demoExpiresAt: expiresAt,
         },
       ]),
+      ...(ip !== "unknown"
+        ? [
+            IpUsage.create({
+              ip,
+              scope: "demo",
+              feature: "demo_session",
+              userId: demoUserId,
+            }),
+          ]
+        : []),
     ]);
 
     const token = jwt.sign(

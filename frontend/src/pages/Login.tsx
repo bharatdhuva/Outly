@@ -380,7 +380,7 @@ export default function Login() {
       setIsDemoLoading(false);
       const isAlreadyUsed = err?.data?.code === "DEMO_ALREADY_USED" || err?.message?.includes("already used");
       const msg = isAlreadyUsed
-        ? "You have already used your free demo session. Continue with Google to unlock full access."
+        ? (err?.data?.message || err?.message || "You have already used your 3 free demo sessions from this IP address. Continue with Google to unlock full access.")
         : (err?.message || "Could not create demo session. Please try again.");
       setDemoError(msg);
       toast({ title: isAlreadyUsed ? "Demo already used" : "Demo failed", description: msg, variant: "destructive" });
