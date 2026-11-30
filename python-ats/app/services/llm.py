@@ -7,6 +7,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
 from pydantic import BaseModel
 
 from app.config import Settings, get_settings
@@ -19,6 +20,13 @@ FALLBACK_MODELS = (
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 )
+
+DEPRECATED_MODELS = {
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+}
 
 
 def _read_prompt(name: str) -> str:
@@ -47,11 +55,47 @@ class LlmClient:
 
     def _model_candidates(self) -> list[str]:
         candidates: list[str] = []
-        for name in (self.settings.gemini_model, *FALLBACK_MODELS):
-            cleaned = (name or "").strip()
-            if cleaned and cleaned not in candidates:
-                candidates.append(cleaned)
+        configured = (self.settings.gemini_model or "").strip()
+        if configured and configured not in DEPRECATED_MODELS:
+            candidates.append(configured)
+        for name in FALLBACK_MODELS:
+            if name not in candidates:
+                candidates.append(name)
         return candidates
+
+    async def _invoke_rest_json(
+        self,
+        model_name: str,
+        schema: type[BaseModel],
+        system_text: str,
+        human_text: str,
+        temperature: float,
+        timeout_seconds: float,
+    ) -> BaseModel:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={self.settings.gemini_api_key}"
+        )
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_text}]},
+            "contents": [{"role": "user", "parts": [{"text": human_text}]}],
+            "generationConfig": {
+                "temperature": temperature,
+                "responseMimeType": "application/json",
+            },
+        }
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            resp = await client.post(url, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+
+        candidates = data.get("candidates") or []
+        parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+        raw_text = "".join(str(p.get("text", "")) for p in parts)
+        cleaned = _extract_json_text(raw_text)
+        if not cleaned:
+            raise ValueError("Empty JSON response from Gemini REST API")
+        return schema.model_validate_json(cleaned)
 
     async def _invoke_structured(
         self,
@@ -75,29 +119,23 @@ class LlmClient:
             ]
         )
         schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=True)
-        json_prompt = ChatPromptTemplate.from_messages(
-            [
-                (
-                    "system",
-                    system_prompt
-                    + "\n\nRespond with valid JSON ONLY (no markdown) matching this JSON schema:\n"
-                    + schema_json.replace("{", "{{").replace("}", "}}"),
-                ),
-                ("human", human_prompt),
-            ]
+        rest_system = (
+            system_prompt
+            + "\n\nRespond with valid JSON ONLY (no markdown) matching this JSON schema:\n"
+            + schema_json
         )
+        rest_human = human_prompt.format(**variables)
 
         last_error: Exception | None = None
         for model_name in self._model_candidates():
-            model = ChatGoogleGenerativeAI(
-                model=model_name,
-                google_api_key=self.settings.gemini_api_key,
-                temperature=temperature,
-                max_retries=0,
-            )
-
-            # 1. Primary: structured output
+            # 1. Primary: LangChain structured output
             try:
+                model = ChatGoogleGenerativeAI(
+                    model=model_name,
+                    google_api_key=self.settings.gemini_api_key,
+                    temperature=temperature,
+                    max_retries=0,
+                )
                 structured = model.with_structured_output(schema)
                 chain = prompt | structured
                 result = await asyncio.wait_for(
@@ -117,26 +155,20 @@ class LlmClient:
                     str(exc)[:200],
                 )
 
-            # 2. Fallback: raw JSON response parsed by Pydantic
+            # 2. Fallback: Direct Gemini REST API JSON mode via httpx
             try:
-                raw_chain = json_prompt | model
-                raw_msg = await asyncio.wait_for(
-                    raw_chain.ainvoke(variables),
-                    timeout=timeout_seconds,
+                return await self._invoke_rest_json(
+                    model_name=model_name,
+                    schema=schema,
+                    system_text=rest_system,
+                    human_text=rest_human,
+                    temperature=temperature,
+                    timeout_seconds=timeout_seconds,
                 )
-                content = getattr(raw_msg, "content", raw_msg)
-                if isinstance(content, list):
-                    content = "".join(
-                        part.get("text", "") if isinstance(part, dict) else str(part)
-                        for part in content
-                    )
-                cleaned = _extract_json_text(str(content or ""))
-                if cleaned:
-                    return schema.model_validate_json(cleaned)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
                 logger.warning(
-                    "llm_json_fallback_failed model=%s error=%s detail=%s",
+                    "llm_rest_fallback_failed model=%s error=%s detail=%s",
                     model_name,
                     type(exc).__name__,
                     str(exc)[:200],

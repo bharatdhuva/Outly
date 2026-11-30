@@ -113,7 +113,11 @@ async def tailor(payload: TailorTextRequest, request: Request) -> TailorResponse
             sections=TailoredSections(),
             modificationsSummary=[
                 "LLM unavailable; returned the original resume without fabricated edits.",
-                "Add GEMINI_API_KEY to enable Gemini tailoring.",
+                (
+                    "Gemini tailoring request failed or timed out; please retry in a moment."
+                    if settings.has_gemini_key
+                    else "Add GEMINI_API_KEY to enable Gemini tailoring."
+                ),
                 f"Resume evidence retrieval used {retrieval_method.replace('_', ' ')}.",
             ],
         )
