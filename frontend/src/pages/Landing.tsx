@@ -76,24 +76,32 @@ const jobPlatformBrands = [
 
 function HeroRotator() {
   const [index, setIndex] = useState(0)
-  const [animating, setAnimating] = useState(false)
+  const [prevIndex, setPrevIndex] = useState<number | null>(null)
   const [rotatorWidth, setRotatorWidth] = useState<number>()
   const measureRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setInterval(() => {
-      setAnimating(true)
-      setTimeout(() => {
-        setIndex(prev => (prev + 1) % heroWords.length)
-        setAnimating(false)
-      }, 280)
-    }, 2800)
-    return () => clearInterval(timer)
+    let clearTimer: number | undefined
+    const interval = window.setInterval(() => {
+      setIndex(curr => {
+        const next = (curr + 1) % heroWords.length
+        setPrevIndex(curr)
+        window.clearTimeout(clearTimer)
+        clearTimer = window.setTimeout(() => setPrevIndex(null), 1450)
+        return next
+      })
+    }, 4400)
+    return () => {
+      window.clearInterval(interval)
+      window.clearTimeout(clearTimer)
+    }
   }, [])
 
   const current = heroWords[index]
-  const Icon = current.icon
+  const prev = prevIndex !== null ? heroWords[prevIndex] : null
+  const CurrentIcon = current.icon
+  const PrevIcon = prev ? prev.icon : null
 
   useLayoutEffect(() => {
     const measure = measureRef.current
@@ -114,18 +122,51 @@ function HeroRotator() {
     <span className="hero-rotator" style={rotatorWidth ? { width: `${rotatorWidth}px` } : undefined}>
       <span ref={measureRef} className="hero-rotator-measure" aria-hidden="true">
         <span className="hero-rotator-icon-box" style={{ background: current.bg }}>
-          <Icon strokeWidth={2.4} />
+          <CurrentIcon strokeWidth={2.4} />
         </span>
         <span className="hero-rotator-text">{current.text}</span>
       </span>
-      <span className={`hero-rotator-item ${animating ? 'is-exiting' : 'is-entering'}`}>
-        <span
-          className="hero-rotator-icon-box"
-          style={{ background: current.bg }}
-        >
-          <Icon strokeWidth={2.4} />
+
+      <span className="hero-rotator-static">
+        <span className="hero-rotator-icon-box" style={{ background: current.bg }}>
+          <CurrentIcon strokeWidth={2.4} className="hero-icon-fade" key={`icon-${index}`} />
         </span>
-        <span className="hero-rotator-text">{current.text}</span>
+
+        <span className="hero-rotator-text-wrap">
+          {prev && (
+            <span
+              key={`out-${prevIndex}`}
+              aria-hidden="true"
+              className="hero-rotator-text-layer pointer-events-none"
+            >
+              <span className="hero-rotator-text">
+                {prev.text.split('').map((ch, i) => (
+                  <span
+                    key={i}
+                    className="inline-block hero-char-out"
+                    style={{ animationDelay: `${i * 30}ms` }}
+                  >
+                    {ch === ' ' ? '\u00A0' : ch}
+                  </span>
+                ))}
+              </span>
+            </span>
+          )}
+
+          <span key={`in-${index}`} className="hero-rotator-text-layer">
+            <span className="hero-rotator-text">
+              {current.text.split('').map((ch, i) => (
+                <span
+                  key={i}
+                  className={`inline-block ${prevIndex !== null ? 'hero-char-in' : ''}`}
+                  style={prevIndex !== null ? { animationDelay: `${70 + i * 36}ms` } : undefined}
+                >
+                  {ch === ' ' ? '\u00A0' : ch}
+                </span>
+              ))}
+            </span>
+          </span>
+        </span>
       </span>
     </span>
   )
