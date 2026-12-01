@@ -21,7 +21,7 @@ import {
 // ─── VERIFIED CONTACT CHANNELS ───
 const CONTACT_CONFIG = {
   email: "bharatdhuva27@gmail.com",
-  xTwitterUrl: "https://x.com/mrcrotes",
+  xTwitterUrl: "https://x.com/mrcrote",
   portfolioUrl: "https://bharatdhuva.vercel.app",
 };
 
