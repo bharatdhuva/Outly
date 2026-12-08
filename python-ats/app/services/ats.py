@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import logging
 from dataclasses import dataclass
 
 from app.config import Settings, get_settings
@@ -25,6 +26,7 @@ from app.services.validator import validate_job_description_text, validate_resum
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 PHONE_RE = re.compile(r"(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}")
 LINK_RE = re.compile(r"linkedin\.com|github\.com", re.I)
+logger = logging.getLogger("outly.ats")
 
 SECTION_PATTERNS: dict[str, re.Pattern[str]] = {
     "summary": re.compile(
@@ -432,7 +434,10 @@ async def score_resume(
     llm_result: LlmAtsAnalysis | None = None
     analysis_notice: str | None = None
     if llm_client is not None and getattr(llm_client, "available", False):
-        llm_result = await llm_client.analyse_resume(resume, jd_clean, det.notes)  # type: ignore[union-attr]
+        try:
+            llm_result = await llm_client.analyse_resume(resume, jd_clean, det.notes)  # type: ignore[union-attr]
+        except Exception:  # noqa: BLE001
+            logger.exception("gemini_feedback_failed; returning deterministic ATS score")
         if llm_result is None:
             det.warnings.append("LLM analysis unavailable; returning deterministic score only.")
             analysis_notice = "Gemini feedback could not be generated. The score and rule-based checks below are from Python ATS."

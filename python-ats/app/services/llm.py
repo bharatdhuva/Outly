@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import re
@@ -109,16 +108,10 @@ class LlmClient:
         if not self.available:
             return None
 
-        from langchain_core.prompts import ChatPromptTemplate
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        timeout_seconds = min(max(1.0, self.settings.llm_timeout_seconds), 16.0)
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", system_prompt),
-                ("human", human_prompt),
-            ]
-        )
+        # Use one bounded HTTP request per model candidate. The old path tried
+        # LangChain structured output and then REST for every key/model pair,
+        # which could exceed Vercel's 55s proxy timeout and fail the entire scan.
+        timeout_seconds = min(max(1.0, self.settings.llm_timeout_seconds), 14.0)
         schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=True)
         rest_system = (
             system_prompt
@@ -128,54 +121,35 @@ class LlmClient:
         rest_human = human_prompt.format(**variables)
 
         last_error: Exception | None = None
-        for api_key in self.settings.gemini_api_keys:
-            for model_name in self._model_candidates():
-                # 1. Primary: LangChain structured output
-                try:
-                    model = ChatGoogleGenerativeAI(
-                        model=model_name,
-                        google_api_key=api_key,
-                        temperature=temperature,
-                        max_retries=0,
-                    )
-                    structured = model.with_structured_output(schema)
-                    chain = prompt | structured
-                    result = await asyncio.wait_for(
-                        chain.ainvoke(variables),
-                        timeout=timeout_seconds,
-                    )
-                    if result is not None:
-                        if isinstance(result, schema):
-                            return result
-                        return schema.model_validate(result)
-                except Exception as exc:  # noqa: BLE001
-                    last_error = exc
-                    logger.warning(
-                        "llm_structured_failed model=%s error=%s detail=%s",
-                        model_name,
-                        type(exc).__name__,
-                        str(exc)[:200],
-                    )
+        candidates = self._model_candidates()
+        max_attempts = min(2, max(1, self.settings.llm_max_retries + 1))
+        attempts = [
+            (api_key, model_name)
+            for api_key in self.settings.gemini_api_keys
+            for model_name in candidates
+        ][:max_attempts]
 
-                # 2. Fallback: Direct Gemini REST API JSON mode via httpx
-                try:
-                    return await self._invoke_rest_json(
-                        api_key=api_key,
-                        model_name=model_name,
-                        schema=schema,
-                        system_text=rest_system,
-                        human_text=rest_human,
-                        temperature=temperature,
-                        timeout_seconds=timeout_seconds,
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    last_error = exc
-                    logger.warning(
-                        "llm_rest_fallback_failed model=%s error=%s detail=%s",
-                        model_name,
-                        type(exc).__name__,
-                        str(exc)[:200],
-                    )
+        for attempt_number, (api_key, model_name) in enumerate(attempts, start=1):
+            try:
+                return await self._invoke_rest_json(
+                    api_key=api_key,
+                    model_name=model_name,
+                    schema=schema,
+                    system_text=rest_system,
+                    human_text=rest_human,
+                    temperature=temperature,
+                    timeout_seconds=timeout_seconds,
+                )
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                logger.warning(
+                    "llm_request_failed attempt=%s/%s model=%s error=%s detail=%s",
+                    attempt_number,
+                    len(attempts),
+                    model_name,
+                    type(exc).__name__,
+                    str(exc)[:200],
+                )
 
         logger.error(
             "llm_call_exhausted error=%s detail=%s",
@@ -195,8 +169,10 @@ class LlmClient:
             _read_prompt("ats_system.txt"),
             _read_prompt("ats_human.txt"),
             {
-                "resume": resume[: self.settings.max_text_chars],
-                "jd": jd[: self.settings.max_text_chars] or "No target job description provided.",
+                # A short analysis excerpt keeps Gemini latency predictable;
+                # Python's deterministic scorer still evaluates the full text.
+                "resume": resume[: min(self.settings.max_text_chars, 24000)],
+                "jd": jd[: min(self.settings.max_text_chars, 16000)] or "No target job description provided.",
                 "deterministic_notes": deterministic_notes[:4000],
             },
             temperature=0.1,

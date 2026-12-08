@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     gemini_embedding_model: str = "text-embedding-004"
 
 
-    # Keep the full Gemini request (including one retry) within the 60s
-    # serverless request budget while still allowing for a cold model call.
+    # Per-attempt Gemini timeout. The client caps the scan to two attempts so
+    # scoring stays inside the Node/Vercel proxy request budget.
     llm_timeout_seconds: float = 20.0
     llm_max_retries: int = 1
     embedding_timeout_seconds: float = 20.0
