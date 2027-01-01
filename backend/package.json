@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "worker:pdf": "node dist/src/queue/pdfWorker.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/src/index.js",

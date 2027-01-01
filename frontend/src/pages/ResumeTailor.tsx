@@ -1,5 +1,7 @@
 import { useRef, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { fetchApi } from "@/lib/api";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -34,7 +36,6 @@ import {
   RefreshCw, 
   Info, 
   ExternalLink, 
-  Sparkles,
   Target,
   AlertCircle,
   Search,
@@ -43,8 +44,7 @@ import {
   ArrowUpRight,
   ArrowRight,
   Trash2,
-  ClipboardPaste,
-  Briefcase
+  ClipboardPaste
 } from "lucide-react";
 import { FileUploadCard, UploadedFile } from "@/components/ui/file-upload-card";
 import "./ResumeTailor.css";
@@ -174,7 +174,15 @@ const validateResumeTextClient = (text: string): { isValid: boolean; error?: str
   return { isValid: true };
 };
 
+const PdfReview = lazy(() => import("./PdfReview"));
 export default function ResumeTailorPage() {
+  const [params] = useSearchParams();
+  const id = params.get("review");
+  if (id) return <Suspense fallback={<p>Loading review…</p>}><PdfReview key={id} id={id}/></Suspense>;
+  return <TailorEditor/>;
+}
+
+function TailorEditor() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -190,18 +198,19 @@ export default function ResumeTailorPage() {
   });
   const [resumeValidationError, setResumeValidationError] = useState<string | null>(() => sessionStorage.getItem("rt_resumeValidationError"));
   const [jobDesc, setJobDesc] = useState(() => sessionStorage.getItem("rt_jobDesc") || "");
+  const [jobTitle, setJobTitle] = useState(() => sessionStorage.getItem("rt_jobTitle") || "");
+  const [companyName, setCompanyName] = useState(() => sessionStorage.getItem("rt_companyName") || "");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeText, setResumeText] = useState<string | null>(() => sessionStorage.getItem("rt_resumeText"));
   const [selectedVaultId, setSelectedVaultId] = useState<string>(() => sessionStorage.getItem("rt_selectedVaultId") || "custom");
   const [loading, setLoading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   const uploadedFiles: UploadedFile[] = resumeFile
     ? [
         {
           id: "tailor-resume-upload",
           file: resumeFile,
-          progress: loading ? uploadProgress : 100,
+          progress: loading ? 0 : 100,
           status: loading ? "uploading" : "completed",
         },
       ]
@@ -361,6 +370,44 @@ export default function ResumeTailorPage() {
     enabled: !!localStorage.getItem("outly_token"),
   });
 
+  const [savingPdf,setSavingPdf] = useState(false);
+  const [pdfError,setPdfError] = useState("");
+  const history = useQuery({
+    queryKey:["pdf-reviews",userData?.user.id],
+    queryFn:()=>fetchApi<{_id:string;name:string;createdAt:string;status:string}[]>("/ats/reviews"),
+    enabled:!!userData?.user.id && !userData.user.isDemo,
+    retry:false,
+  });
+  const {data:formats} = useQuery({
+    queryKey:["review-formats"],queryFn:()=>fetchApi<{converter:boolean}>("/ats/reviews/formats"),
+    enabled:!!userData?.user.id && !userData.user.isDemo,retry:false,
+  });
+  const fileName = (resumeFile?.name || resumes.find(r=>String(r.id)===selectedVaultId)?.filename || "").toLowerCase();
+  const isPdf = fileName.endsWith(".pdf");
+  const isTex = fileName.endsWith(".tex");
+  const [ocr,setOcr] = useState(false);
+  const canReview = isPdf || (formats?.converter && (fileName.endsWith(".docx") || isTex));
+  async function startPdf(){
+    setSavingPdf(true);
+    setPdfError("");
+    try {
+      if(resumeFile?.size > 3145728) throw new Error("Select a PDF under 3 MB.");
+      const source = resumeFile ? await new Promise<string>((resolve,reject)=>{
+        const reader = new FileReader();
+        reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+        reader.onerror=()=>reject(new Error("Unable to read PDF"));
+        reader.readAsDataURL(resumeFile);
+      }) : undefined;
+      const {id}=await fetchApi<{id:string}>("/ats/reviews",{method:"POST",body:JSON.stringify({
+        kind:isPdf?(ocr?"ocr":"pdf"):isTex?"tex":"docx",source,vaultId:resumeFile?undefined:selectedVaultId,jd:jobDesc,
+        jobTitle:jobTitle.trim()||undefined,
+        companyName:companyName.trim()||undefined,
+        jobUrl:jobDesc.startsWith(sessionStorage.getItem("rt_listing")||"---")?sessionStorage.getItem("rt_url"):undefined
+      })});
+      navigate("/resume-tailor?review="+id);
+    } catch(e){setPdfError(String(e))} finally {setSavingPdf(false)}
+  }
+
   // Helper to compute countdown text from an unlock ISO timestamp
   const getCountdown = (unlockIso: string): string => {
     const diff = new Date(unlockIso).getTime() - Date.now();
@@ -457,7 +504,7 @@ export default function ResumeTailorPage() {
     }
 
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext !== "txt" && ext !== "pdf" && ext !== "docx") {
+    if (ext !== "txt" && ext !== "pdf" && ext !== "docx" && !(formats?.converter && ext==="tex")) {
       toast({
         variant: "destructive",
         title: "Unsupported File",
@@ -475,26 +522,21 @@ export default function ResumeTailorPage() {
       return;
     }
 
+    setOcr(false);
     setResumeFile(file);
     setSelectedVaultId("custom");
     setLoading(true);
-    setUploadProgress(0);
     setTailoredResult(null);
     setMatchedKeywords([]);
     setMissingKeywords({ hard_skills: [], soft_skills: [], tools_technologies: [] });
     setSources([]);
 
-    const progressInterval = setInterval(() => {
-      setUploadProgress((prev) => {
-        if (prev >= 95) {
-          clearInterval(progressInterval);
-          return 95;
-        }
-        return prev + Math.floor(Math.random() * 12) + 6;
-      });
-    }, 150);
-
     try {
+      if(ext==="tex"){
+        setResumeText(await file.text());
+        setIsValidResume(null);
+        return;
+      }
       const parsed = await api.ats.parseFile(file);
       setResumeText(parsed.content);
       const validation = validateResumeTextClient(parsed.content);
@@ -537,12 +579,7 @@ export default function ResumeTailorPage() {
         setResumeValidationError(null);
       }
     } finally {
-      clearInterval(progressInterval);
-      setUploadProgress(100);
-      setTimeout(() => {
-        setLoading(false);
-        setUploadProgress(0);
-      }, 400);
+      setLoading(false);
     }
   };
 
@@ -641,7 +678,7 @@ export default function ResumeTailorPage() {
       
       if (isLimitError) {
         setIsLimitExceeded(true);
-        const unlockIso = (err as any)?.data?.unlockAt || null;
+        const unlockIso = (err as {data?:{unlockAt?:string}})?.data?.unlockAt || null;
         if (unlockIso) {
           setUnlockAtTime(unlockIso);
           setCountdownText(getCountdown(unlockIso));
@@ -748,17 +785,57 @@ export default function ResumeTailorPage() {
     ? Math.round((matchedKeywords.length / totalKeywords) * 100)
     : (matchedKeywords.length > 0 ? 100 : 0);
 
+  const reviewHistory = !!history.data?.length && (
+    <details className="rounded-[8px] border border-zinc-200 bg-zinc-50/70 px-3.5 py-2 text-[12.5px]">
+      <summary className="cursor-pointer font-medium text-zinc-700 select-none">
+        Recent PDF reviews ({history.data.length})
+      </summary>
+      <div className="mt-2 divide-y divide-zinc-200/80 border-t border-zinc-200/80">
+        {history.data.map((item) => (
+          <div key={item._id} className="flex items-center justify-between gap-3 py-2">
+            <button
+              type="button"
+              className="text-left text-zinc-800 hover:text-[#0f766e] hover:underline cursor-pointer bg-transparent border-0 p-0 text-[12.5px] font-medium"
+              onClick={() => navigate("/resume-tailor?review=" + item._id)}
+            >
+              {item.name}{" "}
+              <span className="font-normal text-zinc-500">
+                · {new Date(item.createdAt).toLocaleString()} · {item.status}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="text-[11.5px] text-zinc-500 hover:text-red-600 cursor-pointer bg-transparent border-0 p-0 shrink-0"
+              onClick={async () => {
+                if (!confirm("Delete this review and its saved PDF copies?")) return;
+                try {
+                  await fetchApi("/ats/reviews/" + item._id, { method: "DELETE" });
+                  await history.refetch();
+                } catch (e) {
+                  setPdfError(String(e));
+                }
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+
   if (tailoredResult && !isEditing) {
     return (
       <div className="tailor-page tailor-result-page landing-style-page resume-workspace-page mx-auto w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-8 space-y-6 animate-fade-in pb-20 font-sans">
-        {/* Top Header */}
+      {reviewHistory}
+      {/* Top Header */}
         <div className="tailor-page-header flex flex-col sm:flex-row sm:items-start justify-between gap-4 text-left">
           <div className="tailor-job-context">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
-              {jobInfo.title}
+            <h1 className="text-[18px] font-semibold text-zinc-950 tracking-[-0.02em]">
+              {jobTitle.trim() || jobInfo.title}
             </h1>
-            <p className="text-[13px] text-muted-foreground font-medium mt-1">
-              {jobInfo.company} · {jobInfo.location} — {tailoredAgoText}
+            <p className="text-[12.5px] text-zinc-500 mt-0.5">
+              {companyName.trim() || jobInfo.company} · {jobInfo.location} — {tailoredAgoText}
             </p>
           </div>
 
@@ -804,7 +881,7 @@ export default function ResumeTailorPage() {
               </div>
             </div>
 
-            <div className="tailor-resume-output rounded-xl border border-border bg-card p-6 sm:p-8 min-h-[550px] shadow-sm overflow-x-auto text-left">
+            <div className="tailor-resume-output rounded-[8px] border border-zinc-200 bg-white p-6 sm:p-8 min-h-[540px] overflow-x-auto text-left">
               <pre className="whitespace-pre-wrap font-mono text-[12px] sm:text-[13px] leading-relaxed text-foreground/90 select-text font-normal">
                 {tailoredResult}
               </pre>
@@ -836,7 +913,6 @@ export default function ResumeTailorPage() {
 
             <section className="tailor-modifications" aria-labelledby="tailor-modifications-title">
               <div className="tailor-modifications-heading">
-                <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
                 <h2 id="tailor-modifications-title">AI changes made</h2>
                 <span>{modificationsSummary.length}</span>
               </div>
@@ -903,44 +979,53 @@ export default function ResumeTailorPage() {
   }
 
   return (
-    <div className="tailor-page tailor-editor-page landing-style-page resume-workspace-page mx-auto w-full max-w-6xl px-3.5 sm:px-6 py-2.5 sm:py-8 space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-20 text-left font-sans">
+    <div className="tailor-page tailor-editor-page landing-style-page resume-workspace-page mx-auto w-full max-w-6xl px-4 sm:px-6 py-5 sm:py-7 space-y-5 pb-16 text-left font-sans">
       
+      {reviewHistory}
       {/* Top Header */}
-      <div className="tailor-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
-        <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">
-          Tailor Resume
-        </h1>
+      <div className="tailor-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left border-b border-zinc-200 pb-4">
+        <div>
+          <h1 className="text-[18px] font-semibold text-zinc-950 tracking-[-0.02em]">
+            Resume Tailor Studio
+          </h1>
+          <p className="text-[12.5px] text-zinc-500 mt-0.5">
+            Provide your target role and resume to open the line-by-line review workspace.
+          </p>
+        </div>
 
         {tailoredResult && (
           <button
             onClick={() => setIsEditing(false)}
-            className="self-start text-xs text-neutral-600 hover:text-neutral-900 flex items-center gap-1.5 font-medium cursor-pointer transition-colors pt-2"
+            className="self-start text-[12px] text-zinc-600 hover:text-zinc-950 flex items-center gap-1.5 font-medium cursor-pointer transition-colors"
           >
             ← Back to tailored resume
           </button>
         )}
       </div>
 
+      {formats?.converter && <details className="text-[12.5px] text-zinc-600">
+        <summary className="cursor-pointer font-medium text-zinc-800">Start with a LaTeX template</summary>
+        <p className="mt-1 text-zinc-500">Download and customize a source file, then upload your edited .tex document.</p>
+        <div className="mt-1 flex gap-3">
+          <a download className="underline text-[#0f766e]" href="/templates/classic.tex">Classic</a>
+          <a download className="underline text-[#0f766e]" href="/templates/modern.tex">Modern</a>
+        </div>
+      </details>}
       {/* INPUT WORKSPACE (Side by Side columns) */}
-      <div className="tailor-input-grid grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+      <div className="tailor-input-grid grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         
         {/* Left Column: 01 Job description */}
         <div className="tailor-input-column flex flex-col">
-          <div className="tailor-field-card flex flex-col gap-3.5">
+          <div className="tailor-field-card flex flex-col gap-3">
             {/* Inside-card Header */}
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(16,185,129,0.08)]">
-                  <Briefcase className="w-[18px] h-[18px]" />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-[14.5px] font-semibold text-neutral-900 leading-tight">
-                    Job Description
-                  </h2>
-                  <p className="text-[11.5px] text-neutral-500 mt-0.5 leading-snug">
-                    Paste the target job posting to tailor your resume
-                  </p>
-                </div>
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-100">
+              <div className="min-w-0">
+                <h2 className="text-[13px] font-semibold text-zinc-950 leading-tight">
+                  Target Role & Job Description
+                </h2>
+                <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-snug">
+                  Role context improves keyword classification and section alignment
+                </p>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -980,9 +1065,9 @@ export default function ResumeTailorPage() {
                   }}
                   title="Paste last copied job description"
                   aria-label="Paste last copied job description"
-                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 active:scale-95 transition-all cursor-pointer touch-manipulation"
+                  className="inline-flex items-center gap-1 rounded-[6px] border border-zinc-200 bg-white hover:bg-zinc-50 px-2.5 h-7 text-[11.5px] font-medium text-zinc-700 transition-colors cursor-pointer touch-manipulation"
                 >
-                  <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" />
+                  <ClipboardPaste className="w-3.5 h-3.5 text-[#0f766e]" />
                   <span>Paste</span>
                 </button>
                 {jobDesc.trim().length > 0 && (
@@ -993,20 +1078,56 @@ export default function ResumeTailorPage() {
                       jdTextareaRef.current?.focus();
                     }}
                     title="Clear job description"
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200/70 bg-red-50/70 hover:bg-red-100/70 px-2 py-1 text-[11px] font-medium text-red-600 cursor-pointer transition-colors"
+                    className="inline-flex items-center justify-center rounded-[6px] border border-zinc-200 bg-white hover:bg-red-50 hover:border-red-200 hover:text-red-600 h-7 w-7 text-zinc-500 cursor-pointer transition-colors"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             </div>
 
+            {/* Job Title & Company Context */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor="rt-job-title">
+                  Job title
+                </label>
+                <input
+                  id="rt-job-title"
+                  type="text"
+                  value={jobTitle}
+                  onChange={(e) => {
+                    setJobTitle(e.target.value);
+                    sessionStorage.setItem("rt_jobTitle", e.target.value);
+                  }}
+                  placeholder="e.g. Senior Backend Engineer"
+                  className="w-full h-8 rounded-[6px] border border-zinc-200 bg-zinc-50/60 px-2.5 text-[12.5px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#0f766e] focus:bg-white focus:outline-none transition-colors"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-zinc-600 mb-1" htmlFor="rt-company-name">
+                  Company name
+                </label>
+                <input
+                  id="rt-company-name"
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => {
+                    setCompanyName(e.target.value);
+                    sessionStorage.setItem("rt_companyName", e.target.value);
+                  }}
+                  placeholder="e.g. Stripe"
+                  className="w-full h-8 rounded-[6px] border border-zinc-200 bg-zinc-50/60 px-2.5 text-[12.5px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#0f766e] focus:bg-white focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+
             {/* Inner Textarea Box */}
-            <div className="flex-1 flex flex-col rounded-xl border border-neutral-200/90 bg-[#fcfcfa] p-3 focus-within:border-emerald-600/50 focus-within:bg-white transition-colors">
+            <div className="flex-1 flex flex-col rounded-[6px] border border-zinc-200 bg-zinc-50/60 p-2.5 focus-within:border-[#0f766e] focus-within:bg-white transition-colors min-h-0">
               <textarea
                 ref={jdTextareaRef}
-                className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none min-h-[220px]"
-                placeholder={`Paste the job description here...\n\nExample:\nWe are looking for a Senior Software Engineer...\n\n- JavaScript, TypeScript, React\n- Node.js, REST APIs\n- PostgreSQL, MongoDB\n\nRequirements:\n- 5+ years of experience...`}
+                className="flex-1 w-full resize-none border-0 bg-transparent text-[13px] leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:outline-none min-h-[190px]"
+                placeholder={`Paste the full job description here...\n\nInclude required skills, responsibilities, and qualifications for accurate keyword analysis.`}
                 value={jobDesc}
                 onChange={(e) => setJobDesc(e.target.value)}
                 onKeyDown={(e) => {
@@ -1015,8 +1136,8 @@ export default function ResumeTailorPage() {
                   }
                 }}
               />
-              <div className="flex items-center justify-between pt-2 border-t border-neutral-200/60 mt-2">
-                <span className="text-[10.5px] font-mono text-neutral-400">
+              <div className="flex items-center justify-between pt-2 border-t border-zinc-200/70 mt-2">
+                <span className="text-[11px] font-mono tabular-nums text-zinc-400">
                   {jobDesc.trim() ? `${jobDesc.trim().split(/\s+/).length} words` : "0 words"}
                 </span>
                 {jobDesc.trim().length > 0 && (
@@ -1028,7 +1149,7 @@ export default function ResumeTailorPage() {
                         jdTextareaRef.current.select();
                       }
                     }}
-                    className="text-[10.5px] font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                    className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 cursor-pointer"
                   >
                     Select all
                   </button>
@@ -1040,27 +1161,22 @@ export default function ResumeTailorPage() {
 
         {/* Right Column: 02 Your resume */}
         <div className="tailor-input-column flex flex-col">
-          <div className="tailor-field-card tailor-resume-card flex flex-col overflow-hidden gap-3.5">
+          <div className="tailor-field-card tailor-resume-card flex flex-col overflow-hidden gap-3">
             {/* Inside-card Header */}
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(16,185,129,0.08)]">
-                <FileText className="w-[18px] h-[18px]" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-[14.5px] font-semibold text-neutral-900 leading-tight">
-                  Your Resume
-                </h2>
-                <p className="text-[11.5px] text-neutral-500 mt-0.5 leading-snug">
-                  Upload a file or select a saved version from your Vault
-                </p>
-              </div>
+            <div className="pb-2.5 border-b border-zinc-100">
+              <h2 className="text-[13px] font-semibold text-zinc-950 leading-tight">
+                Resume Source
+              </h2>
+              <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-snug">
+                Upload a PDF/DOCX file or choose a saved resume from your Vault
+              </p>
             </div>
 
             <input
               type="file"
               ref={fileInputRef}
               className="hidden"
-              accept=".pdf,.docx,.doc,.txt"
+              accept={formats?.converter?".pdf,.docx,.tex,.txt":".pdf,.docx,.txt"}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) processResumeFile(file);
@@ -1073,10 +1189,6 @@ export default function ResumeTailorPage() {
                 <Loader2 className="w-6 h-6 animate-spin text-neutral-700" />
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-neutral-800">Uploading resume...</p>
-                  <p className="text-[11px] text-neutral-400">{uploadProgress}% processed</p>
-                </div>
-                <div className="w-48 h-1 bg-neutral-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-neutral-900 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                 </div>
               </div>
             ) : !resumeFile && selectedVaultId === "custom" ? (
@@ -1101,23 +1213,21 @@ export default function ResumeTailorPage() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className={`flex-1 flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed transition-all cursor-pointer min-h-[240px] ${
+                  className={`flex-1 flex flex-col items-center justify-center text-center p-6 rounded-[6px] border border-dashed transition-colors cursor-pointer min-h-[240px] ${
                     isDragging
-                      ? "border-emerald-500 bg-emerald-50/40"
-                      : "border-neutral-200/90 bg-[#fcfcfa] hover:border-emerald-600/40 hover:bg-emerald-50/15"
+                      ? "border-[#0f766e] bg-[#0f766e]/[0.04]"
+                      : "border-zinc-300 bg-zinc-50/60 hover:border-[#0f766e]/60 hover:bg-zinc-50"
                   }`}
                 >
-                  <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-[#0f766e] flex items-center justify-center mb-4">
-                    <Upload className="w-6 h-6 stroke-[2]" />
+                  <div className="w-9 h-9 rounded-[6px] border border-zinc-200 bg-white text-zinc-700 flex items-center justify-center mb-3">
+                    <Upload className="w-4 h-4" />
                   </div>
-                  <p className="text-[16px] font-semibold text-neutral-900 tracking-tight">
-                    Drag & drop your resume
+                  <p className="text-[13.5px] font-medium text-zinc-900">
+                    Drop your resume here or{" "}
+                    <span className="text-[#0f766e] underline underline-offset-4">browse</span>
                   </p>
-                  <p className="text-[13px] text-neutral-500 mt-1.5">
-                    or <span className="underline underline-offset-4 text-[#0f766e] font-semibold">browse files</span>
-                  </p>
-                  <p className="text-[11.5px] text-neutral-400 mt-3.5">
-                    PDF, DOCX, DOC, TXT (max 5 MB)
+                  <p className="text-[11.5px] text-zinc-500 mt-1.5">
+                    PDF, DOCX, TXT{formats?.converter?", TEX":""} · up to 3 MB for PDF studio
                   </p>
 
                   {resumes.length > 0 && (
@@ -1226,11 +1336,41 @@ export default function ResumeTailorPage() {
             )}
           </div>
 
-          <div className="tailor-inline-cta">
+          <div className="tailor-inline-cta space-y-2">
+            {(resumeFile || selectedVaultId !== "custom" || (resumeText && resumeText.trim().length > 0)) && !jobDesc.trim() && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-[6px] border border-amber-200 bg-amber-50/70 px-3 py-2 text-[12px] text-amber-900"
+              >
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  Resume ready. Paste the full <strong>Job description</strong> (plus optional job title and company) to launch analysis.
+                </span>
+              </div>
+            )}
+            {pdfError && <p role="alert" className="text-xs text-red-600">{pdfError}</p>}
+            {formats?.converter && isPdf && <label className="block text-xs text-zinc-600">
+              <input type="checkbox" checked={ocr} onChange={e=>setOcr(e.target.checked)}/> Scanned PDF · use English OCR and replace layout with a single-column template
+            </label>}
+            {canReview && !userData?.user.isDemo && (
+              <button
+                type="button"
+                onClick={startPdf}
+                disabled={loading || savingPdf || tailoring || !jobDesc.trim()}
+                className="w-full h-9 rounded-[6px] bg-[#0f766e] hover:bg-[#0d625c] disabled:opacity-45 text-white text-[12.5px] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                {savingPdf ? "Preparing studio…" : isPdf && !ocr ? "Open in Resume Studio (Preserve PDF Layout)" : "Convert & Open in Studio"}
+              </button>
+            )}
             <button
+              style={isTex ? { display: "none" } : undefined}
               onClick={handleTailor}
-              disabled={tailoring || !resumeText || !jobDesc.trim() || isValidResume === false}
-              className="resume-primary-action w-full justify-center text-white text-xs font-semibold px-6 py-3 rounded-full flex items-center gap-2 transition-all cursor-pointer shrink-0 active:scale-95"
+              disabled={savingPdf || tailoring || !resumeText || !jobDesc.trim() || isValidResume === false}
+              className={`w-full h-9 rounded-[6px] text-[12.5px] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-45 ${
+                canReview && !userData?.user.isDemo
+                  ? "border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700"
+                  : "bg-[#0f766e] hover:bg-[#0d625c] text-white"
+              }`}
             >
               {tailoring ? (
                 <>
@@ -1239,7 +1379,7 @@ export default function ResumeTailorPage() {
                 </>
               ) : (
                 <>
-                  Tailor resume <ArrowRight className="w-3.5 h-3.5" />
+                  {isPdf ? "Tailor plain text instead" : "Tailor resume"} <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
             </button>
@@ -1260,14 +1400,13 @@ export default function ResumeTailorPage() {
           : "Ready to tailor your resume."}
       </p>
 
-      {/* TAILORING ANIMATED PROGRESS LOADER CARD */}
       {tailoring && (
-        <div className="w-full bg-white border border-black/[0.06] rounded-[28px] p-10 text-center shadow-[0_4px_24px_rgba(0,0,0,0.025)] space-y-3 animate-fade-in">
-          <Loader2 className="h-8 w-8 animate-spin text-zinc-900 mx-auto" />
+        <div className="w-full bg-white border border-zinc-200 rounded-[8px] p-8 text-center space-y-2.5">
+          <Loader2 className="h-5 w-5 animate-spin text-[#0f766e] mx-auto" />
           <div className="space-y-1 max-w-sm mx-auto">
-            <h3 className="text-xs font-semibold text-zinc-900">AI Tailoring in Progress{tailoringDots}</h3>
-            <p className="text-[11px] text-zinc-500 leading-relaxed font-normal">
-              Outly AI is parsing requirements, extracting role skills, and rewriting your resume points. This takes about 10-15 seconds.
+            <h3 className="text-[13px] font-medium text-zinc-900">Analyzing requirements & tailoring{tailoringDots}</h3>
+            <p className="text-[12px] text-zinc-500 leading-relaxed font-normal">
+              Parsing JD keywords and aligning bullet phrasing. Usually takes 10–15 seconds.
             </p>
           </div>
         </div>

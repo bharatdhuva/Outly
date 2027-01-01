@@ -74,7 +74,7 @@ class LlmClient:
     ) -> BaseModel:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent?key={api_key}"
+            f"{model_name}:generateContent"
         )
         payload = {
             "systemInstruction": {"parts": [{"text": system_text}]},
@@ -85,7 +85,7 @@ class LlmClient:
             },
         }
         async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-            resp = await client.post(url, json=payload)
+            resp = await client.post(url, json=payload, headers={"x-goog-api-key": api_key})
             resp.raise_for_status()
             data = resp.json()
 

@@ -625,6 +625,14 @@ export default function JobSearchPage() {
                       </span>
                     </div>
 
+                    <Button size="sm" variant="outline" onClick={()=>{
+                      const listing = job.title+" at "+job.company;
+                      sessionStorage.setItem("rt_listing",listing);
+                      sessionStorage.setItem("rt_url",job.url);
+                      sessionStorage.setItem("rt_jobDesc",listing+"\n"+("description" in job && typeof job.description==="string"?job.description:""));
+                      sessionStorage.removeItem("rt_tailoredResult");
+                      window.location.assign("/resume-tailor");
+                    }}>Tailor resume</Button>
                     <Button
                       asChild
                       className="bg-black hover:bg-neutral-800 text-white font-medium text-xs px-3.5 h-8 rounded-lg shadow-sm cursor-pointer active:scale-[0.97] transition-all"

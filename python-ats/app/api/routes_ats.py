@@ -14,6 +14,7 @@ from app.models.schemas import (
     TailorTextRequest,
 )
 from app.services.ats import score_resume
+from app.services.pdf_review import regenerate_pdf_line, review_pdf
 from app.services.llm import get_llm_client
 from app.services.parser import ParseError, parse_bytes, sanitise_text
 from app.services.resume_retriever import retrieve_resume_evidence
@@ -21,6 +22,8 @@ from app.services.skills import classify_skill, extract_jd_requirements, extract
 from app.services.validator import validate_job_description_text, validate_resume_text
 
 router = APIRouter(tags=["ats"])
+router.post("/pdf-review")(review_pdf)
+router.post("/pdf-regenerate-line")(regenerate_pdf_line)
 logger = logging.getLogger("outly.api.ats")
 
 

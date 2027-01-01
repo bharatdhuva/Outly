@@ -1,3 +1,4 @@
+import { reviews } from "./pdfReview.routes.js";
 import { Router, Response } from "express";
 import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
@@ -18,6 +19,7 @@ const requireLocal = createRequire(import.meta.url);
 const router = Router();
 router.use(requireAuth);
 router.use(verifyDemoSession);
+router.use('/reviews', reviews);
 
 router.get("/limit-status", async (req: AuthenticatedRequest, res: Response) => {
   if (!req.user) {

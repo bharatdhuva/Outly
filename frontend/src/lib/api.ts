@@ -2,11 +2,11 @@ const rawEnvUrl = (import.meta.env.VITE_API_URL || "").trim();
 // Never use legacy onrender.com backend; route directly to unified Vercel /api
 export const API_BASE = (rawEnvUrl && !rawEnvUrl.includes("onrender.com")) ? rawEnvUrl : "/api";
 
-async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
+export async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("outly_token");
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...options?.headers,
+    ...Object.fromEntries(new Headers(options?.headers)),
   };
   
   if (token) {

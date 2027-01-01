@@ -146,7 +146,7 @@ const App = () => {
                         <Route path="/tools" element={<PageTransition><MobileHub category="tools" /></PageTransition>} />
 
                         <Route path="/cold-mail" element={<PageTransition><MobileRedirect to="/tools?tab=mail" element={<ColdMail />} /></PageTransition>} />
-                        <Route path="/resume-tailor" element={<PageTransition><MobileRedirect to="/resumes?tab=tailor" element={<ResumeTailorPage />} /></PageTransition>} />
+                        <Route path="/resume-tailor" element={<PageTransition><ResumeTailorPage /></PageTransition>} />
                         <Route path="/resume-vault" element={<PageTransition><MobileRedirect to="/resumes?tab=vault" element={<ResumeVault />} /></PageTransition>} />
                         <Route path="/ats-score" element={<PageTransition><MobileRedirect to="/resumes?tab=ats" element={<AtsScore />} /></PageTransition>} />
                         <Route path="/applications" element={<PageTransition><MobileRedirect to="/jobs?tab=tracker" element={<Applications />} /></PageTransition>} />
