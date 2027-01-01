@@ -111,64 +111,67 @@ export default function MobileHub({ category }: MobileHubProps) {
 
   return (
     <div className="flex-1 min-h-0 w-full flex flex-col font-sans text-[#09090b] text-left bg-white">
-      {/* Clean Underline Mobile Sub-Navigation */}
+      {/* Fixed Underline Mobile Sub-Navigation pinned directly beneath h-16 header */}
       {tabs.length > 1 && (
-        <div className="sticky top-16 z-30 bg-white border-b border-[#e4e4e7] px-3 select-none">
-          <div className="w-full max-w-lg mx-auto">
-            <div
-              className={`grid h-[42px] ${
-                tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"
-              }`}
-              role="tablist"
-            >
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const showBadge = category === "jobs" && tab.id === "tracker" && jobsCount > 0;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => handleTabChange(tab.id)}
-                    onPointerEnter={() => preloadHubTab(category, tab.id)}
-                    onPointerDown={() => preloadHubTab(category, tab.id)}
-                    className={`relative h-full px-2 text-[12.5px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer outline-none select-none ${
-                      isActive
-                        ? "text-[#09090b] font-semibold"
-                        : "text-zinc-500 hover:text-[#09090b]"
-                    }`}
-                  >
-                    {Icon && (
-                      <Icon
-                        className={`h-3.5 w-3.5 shrink-0 transition-colors duration-150 ${
-                          isActive ? "text-[#0f766e]" : "text-zinc-400"
-                        }`}
-                      />
-                    )}
-                    <span className="truncate">
-                      <span className="hidden sm:inline">{tab.label}</span>
-                      <span className="sm:hidden">{tab.shortLabel || tab.label}</span>
-                    </span>
-                    {showBadge && (
-                      <span className="inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[10px] font-semibold text-[#0f766e] tabular-nums leading-none">
-                        {jobsCount}
+        <>
+          <div className="h-[43px] w-full shrink-0" aria-hidden="true" />
+          <div className="fixed top-16 left-0 right-0 z-40 bg-white border-b border-[#e4e4e7] px-3 select-none">
+            <div className="w-full max-w-lg mx-auto">
+              <div
+                className={`grid h-[42px] ${
+                  tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"
+                }`}
+                role="tablist"
+              >
+                {tabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  const showBadge = category === "jobs" && tab.id === "tracker" && jobsCount > 0;
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleTabChange(tab.id)}
+                      onPointerEnter={() => preloadHubTab(category, tab.id)}
+                      onPointerDown={() => preloadHubTab(category, tab.id)}
+                      className={`relative h-full px-2 text-[12.5px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer outline-none select-none ${
+                        isActive
+                          ? "text-[#09090b] font-semibold"
+                          : "text-zinc-500 hover:text-[#09090b]"
+                      }`}
+                    >
+                      {Icon && (
+                        <Icon
+                          className={`h-3.5 w-3.5 shrink-0 transition-colors duration-150 ${
+                            isActive ? "text-[#0f766e]" : "text-zinc-400"
+                          }`}
+                        />
+                      )}
+                      <span className="truncate">
+                        <span className="hidden sm:inline">{tab.label}</span>
+                        <span className="sm:hidden">{tab.shortLabel || tab.label}</span>
                       </span>
-                    )}
-                    {isActive && (
-                      <m.div
-                        layoutId={`mobile-hub-tab-${category}`}
-                        className="absolute left-3 right-3 bottom-0 h-[2px] bg-[#0f766e] rounded-t-[2px]"
-                        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
+                      {showBadge && (
+                        <span className="inline-flex h-4 min-w-4 px-1 items-center justify-center rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[10px] font-semibold text-[#0f766e] tabular-nums leading-none">
+                          {jobsCount}
+                        </span>
+                      )}
+                      {isActive && (
+                        <m.div
+                          layoutId={`mobile-hub-tab-${category}`}
+                          className="absolute left-3 right-3 bottom-0 h-[2px] bg-[#0f766e] rounded-t-[2px]"
+                          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.16, ease: "easeOut" }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Content area */}
