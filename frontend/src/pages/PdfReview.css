@@ -261,7 +261,14 @@
 
 @media (max-width: 1023px) {
   .outly-studio {
-    height: calc(100dvh - 7.5rem);
+    height: auto;
+    min-height: calc(100dvh - 7.5rem);
+    padding: 10px 12px 16px;
+    overflow: visible;
+  }
+
+  .studio-shell {
+    overflow: visible;
   }
 
   .studio-topbar {
@@ -285,6 +292,8 @@
     padding: 6px 12px;
     border-bottom: 1px solid var(--st-border);
     background: var(--st-surface);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .studio-workspace {
@@ -301,5 +310,12 @@
 
   .studio-doc-canvas {
     padding: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  .outly-studio {
+    padding: 8px 10px 16px;
+    min-height: calc(100dvh - 10.75rem);
   }
 }

@@ -218,8 +218,15 @@
     overflow: visible;
   }
 
+  .vault-shell {
+    overflow: visible;
+  }
+
   .vault-topbar {
-    padding: 0 12px;
+    height: auto;
+    min-height: 48px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
   }
 
   .vault-split {
@@ -238,7 +245,23 @@
     flex-wrap: wrap;
   }
 
+  .vault-tabs-group {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .vault-tabs-group::-webkit-scrollbar {
+    display: none;
+  }
+
   .vault-doc-desk {
     padding: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  .outly-vault {
+    padding: 8px 10px 16px;
+    min-height: calc(100dvh - 10.75rem);
   }
 }

@@ -1,3 +1,4 @@
+:root,
 .outly-jobs {
   --jobs-bg: #ffffff;
   --jobs-subtle: #fafafa;
@@ -15,7 +16,9 @@
   --jobs-warn: #b45309;
   --jobs-warn-soft: #fffbeb;
   --jobs-warn-line: #fde68a;
+}
 
+.outly-jobs {
   font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color: var(--jobs-ink);
   width: 100%;
@@ -102,6 +105,67 @@
 .jobs-input:focus {
   border-color: var(--jobs-accent);
   box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12);
+}
+
+/* ── Connected Job Boards Bar ────────────────────────────────────────────── */
+.jobs-portals-bar {
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--jobs-border);
+  background: var(--jobs-bg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.jobs-portals-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.jobs-portals-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  gap: 24px;
+  animation: jobsMarquee 42s linear infinite;
+}
+
+.jobs-portals-bar:hover .jobs-portals-track {
+  animation-play-state: paused;
+}
+
+.jobs-portal-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+@keyframes jobsMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobs-portals-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .jobs-portals-track {
+    animation: none;
+  }
 }
 
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
@@ -395,5 +459,49 @@
 
   .jobs-meta-cell:nth-child(-n+2) {
     border-bottom: 1px solid var(--jobs-border);
+  }
+}
+
+@media (max-width: 639px) {
+  .outly-jobs {
+    padding: 8px 10px 16px;
+    min-height: calc(100dvh - 10.75rem);
+  }
+
+  .jobs-shell {
+    min-height: calc(100dvh - 12rem);
+  }
+
+  .jobs-topbar {
+    height: auto;
+    min-height: 46px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+
+  .jobs-searchbar {
+    padding: 10px 12px;
+  }
+
+  .jobs-portals-bar {
+    height: 38px;
+    padding: 0 12px;
+  }
+
+  .jobs-subbar {
+    padding: 0 10px;
+  }
+
+  .jobs-row {
+    padding: 12px;
+  }
+
+  .jobs-meta-cell {
+    padding: 10px 12px;
+  }
+
+  .jobs-empty-svg {
+    width: 176px;
+    height: 182px;
   }
 }

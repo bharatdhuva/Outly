@@ -997,7 +997,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-white text-[#171717] flex flex-col font-sans overflow-x-clip">
 
       {/* Header Spacer Wrapper to prevent layout shift */}
-      <div className={`${hasMobileHubTabs ? "h-0 md:h-16" : "h-16"} w-full shrink-0 relative bg-white`}>
+      <div className="h-16 w-full shrink-0 relative bg-white">
         {/* ─── TOP NAVIGATION HEADER (FULL WIDTH) ─── */}
         <header
           ref={headerNavRef}
@@ -1423,13 +1423,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* ─── MOBILE BOTTOM TAB BAR (iOS-STYLE SPRING INDICATOR) ─── */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[100] w-full h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-[20px] border-t border-black/[0.07] flex items-center justify-around shadow-[0_-1px_0_0_rgba(255,255,255,0.8)_inset,0_-4px_12px_-2px_rgba(0,0,0,0.05)] select-none">
+      {/* ─── MOBILE BOTTOM TAB BAR ─── */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-[100] w-full h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-[#e4e4e7] flex items-center justify-around select-none">
 
         {/* Tab 1: Resumes */}
         <Link
           to="/resumes"
-          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:scale-90 transition-transform duration-150"
+          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:opacity-70 transition-opacity duration-150"
         >
           {(() => {
             const isActive = location.pathname === "/resumes" ||
@@ -1442,18 +1442,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 {isActive && (
                   <m.div
                     layoutId="mobile-bottom-indicator"
-                    className="absolute top-0 w-10 h-[3px] bg-[#12A394] rounded-b-full"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                    className="absolute top-0 w-10 h-[2px] bg-[#0f766e]"
+                    transition={{ duration: 0.18, ease: ease.out }}
                   />
                 )}
-                <m.div
-                  animate={{ scale: isActive ? 1.1 : 1, y: isActive ? -1 : 0 }}
-                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                  className={`transition-colors duration-200 ${isActive ? "text-[#12A394]" : "text-[#6a6a66]/60"}`}
-                >
-                  <ScrollText className="h-5 w-5" />
-                </m.div>
-                <span className={`mt-1 text-[10px] transition-colors duration-200 ${isActive ? "font-semibold text-[#12A394]" : "font-medium text-[#6a6a66]/70"}`}>
+                <div className={`transition-colors duration-150 ${isActive ? "text-[#0f766e]" : "text-zinc-500"}`}>
+                  <ScrollText className="h-[18px] w-[18px]" />
+                </div>
+                <span className={`mt-1 text-[10.5px] transition-colors duration-150 ${isActive ? "font-semibold text-[#09090b]" : "font-medium text-zinc-500"}`}>
                   Resumes
                 </span>
               </>
@@ -1464,7 +1460,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Tab 2: Jobs */}
         <Link
           to="/jobs"
-          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:scale-90 transition-transform duration-150"
+          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:opacity-70 transition-opacity duration-150"
         >
           {(() => {
             const isActive = location.pathname === "/jobs" ||
@@ -1476,18 +1472,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 {isActive && (
                   <m.div
                     layoutId="mobile-bottom-indicator"
-                    className="absolute top-0 w-10 h-[3px] bg-[#12A394] rounded-b-full"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                    className="absolute top-0 w-10 h-[2px] bg-[#0f766e]"
+                    transition={{ duration: 0.18, ease: ease.out }}
                   />
                 )}
-                <m.div
-                  animate={{ scale: isActive ? 1.1 : 1, y: isActive ? -1 : 0 }}
-                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                  className={`transition-colors duration-200 ${isActive ? "text-[#12A394]" : "text-[#6a6a66]/60"}`}
-                >
-                  <Briefcase className="h-5 w-5" />
-                </m.div>
-                <span className={`mt-1 text-[10px] transition-colors duration-200 ${isActive ? "font-semibold text-[#12A394]" : "font-medium text-[#6a6a66]/70"}`}>
+                <div className={`transition-colors duration-150 ${isActive ? "text-[#0f766e]" : "text-zinc-500"}`}>
+                  <Briefcase className="h-[18px] w-[18px]" />
+                </div>
+                <span className={`mt-1 text-[10.5px] transition-colors duration-150 ${isActive ? "font-semibold text-[#09090b]" : "font-medium text-zinc-500"}`}>
                   Jobs
                 </span>
               </>
@@ -1498,7 +1490,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Tab 3: Tools */}
         <Link
           to="/tools"
-          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:scale-90 transition-transform duration-150"
+          className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:opacity-70 transition-opacity duration-150"
         >
           {(() => {
             const isActive = location.pathname === "/tools" ||
@@ -1509,18 +1501,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 {isActive && (
                   <m.div
                     layoutId="mobile-bottom-indicator"
-                    className="absolute top-0 w-10 h-[3px] bg-[#12A394] rounded-b-full"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                    className="absolute top-0 w-10 h-[2px] bg-[#0f766e]"
+                    transition={{ duration: 0.18, ease: ease.out }}
                   />
                 )}
-                <m.div
-                  animate={{ scale: isActive ? 1.1 : 1, y: isActive ? -1 : 0 }}
-                  transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                  className={`transition-colors duration-200 ${isActive ? "text-[#12A394]" : "text-[#6a6a66]/60"}`}
-                >
-                  <Wrench className="h-5 w-5" />
-                </m.div>
-                <span className={`mt-1 text-[10px] transition-colors duration-200 ${isActive ? "font-semibold text-[#12A394]" : "font-medium text-[#6a6a66]/70"}`}>
+                <div className={`transition-colors duration-150 ${isActive ? "text-[#0f766e]" : "text-zinc-500"}`}>
+                  <Wrench className="h-[18px] w-[18px]" />
+                </div>
+                <span className={`mt-1 text-[10.5px] transition-colors duration-150 ${isActive ? "font-semibold text-[#09090b]" : "font-medium text-zinc-500"}`}>
                   Tools
                 </span>
               </>
@@ -1533,20 +1521,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => handleLockedDemoFeature("Profile Settings")}
-            className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:scale-90 transition-transform duration-150 cursor-pointer"
+            className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:opacity-70 transition-opacity duration-150 cursor-pointer"
           >
-            <div className="relative text-zinc-500/70">
-              <User className="h-5 w-5" />
+            <div className="relative text-zinc-500">
+              <User className="h-[18px] w-[18px]" />
               <Lock className="h-2.5 w-2.5 text-amber-600 absolute -top-1 -right-1" />
             </div>
-            <span className="mt-1 text-[10px] font-medium text-zinc-500/80">
+            <span className="mt-1 text-[10.5px] font-medium text-zinc-500">
               Profile
             </span>
           </button>
         ) : (
           <Link
             to="/settings"
-            className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:scale-90 transition-transform duration-150"
+            className="relative flex-1 h-full flex flex-col items-center justify-center focus:outline-none active:opacity-70 transition-opacity duration-150"
           >
             {(() => {
               const isActive = location.pathname === "/settings" ||
@@ -1557,18 +1545,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   {isActive && (
                     <m.div
                       layoutId="mobile-bottom-indicator"
-                      className="absolute top-0 w-10 h-[3px] bg-[#12A394] rounded-b-full"
-                      transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                      className="absolute top-0 w-10 h-[2px] bg-[#0f766e]"
+                      transition={{ duration: 0.18, ease: ease.out }}
                     />
                   )}
-                  <m.div
-                    animate={{ scale: isActive ? 1.1 : 1, y: isActive ? -1 : 0 }}
-                    transition={{ type: "spring", stiffness: 450, damping: 28 }}
-                    className={`transition-colors duration-200 ${isActive ? "text-[#12A394]" : "text-[#6a6a66]/60"}`}
-                  >
-                    <User className="h-5 w-5" />
-                  </m.div>
-                  <span className={`mt-1 text-[10px] transition-colors duration-200 ${isActive ? "font-semibold text-[#12A394]" : "font-medium text-[#6a6a66]/70"}`}>
+                  <div className={`transition-colors duration-150 ${isActive ? "text-[#0f766e]" : "text-zinc-500"}`}>
+                    <User className="h-[18px] w-[18px]" />
+                  </div>
+                  <span className={`mt-1 text-[10.5px] transition-colors duration-150 ${isActive ? "font-semibold text-[#09090b]" : "font-medium text-zinc-500"}`}>
                     Profile
                   </span>
                 </>

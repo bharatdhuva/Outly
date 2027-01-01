@@ -6,6 +6,22 @@ import { dur, ease } from "@/lib/motion-tokens";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import JobsEmptyIllustration from "@/components/JobsEmptyIllustration";
+import linkedinLogo from "@/assets/logos/linkedin-icon.svg";
+import naukriBoardLogo from "@/assets/logos/jobboards/naukri.ico";
+import wellfoundLogo from "@/assets/logos/wellfound.svg";
+import indeedLogo from "@/assets/logos/jobboards/indeed.svg";
+import glassdoorLogo from "@/assets/logos/jobboards/glassdoor.svg";
+import cutshortLogo from "@/assets/logos/jobboards/cutshort.ico";
+import instahyreLogo from "@/assets/logos/jobboards/instahyre.ico";
+import founditLogo from "@/assets/logos/jobboards/foundit.ico";
+import monsterLogo from "@/assets/logos/jobboards/monster.svg";
+import shineLogo from "@/assets/logos/jobboards/shine.ico";
+import timesJobsLogo from "@/assets/logos/jobboards/timesjobs.ico";
+import remotiveLogo from "@/assets/logos/jobboards/remotive.ico";
+import remoteOkLogo from "@/assets/logos/jobboards/remoteok.ico";
+import flexJobsLogo from "@/assets/logos/jobboards/flexjobs.ico";
+import handshakeLogo from "@/assets/logos/jobboards/handshake.ico";
+import diceLogo from "@/assets/logos/jobboards/dice.ico";
 import {
   Search,
   Building,
@@ -44,13 +60,22 @@ interface ScrapedJob {
 }
 
 const JOB_BOARDS = [
-  { id: "linkedin", name: "LinkedIn", domain: "linkedin.com" },
-  { id: "wellfound", name: "Wellfound", domain: "wellfound.com" },
-  { id: "naukri", name: "Naukri", domain: "naukri.com" },
-  { id: "internshala", name: "Internshala", domain: "internshala.com" },
-  { id: "cutshort", name: "Cutshort", domain: "cutshort.io" },
-  { id: "indeed", name: "Indeed", domain: "indeed.com" },
-  { id: "glassdoor", name: "Glassdoor", domain: "glassdoor.com" },
+  { id: "linkedin", name: "LinkedIn Jobs", badge: "MNC & Corporate", domain: "linkedin.com", logo: linkedinLogo },
+  { id: "wellfound", name: "Wellfound", badge: "Startup Careers", domain: "wellfound.com", logo: wellfoundLogo },
+  { id: "naukri", name: "Naukri.com", badge: "Pan-India Hiring", domain: "naukri.com", logo: naukriBoardLogo },
+  { id: "cutshort", name: "Cutshort", badge: "AI Tech Matching", domain: "cutshort.io", logo: cutshortLogo },
+  { id: "indeed", name: "Indeed", badge: "Global Listings", domain: "indeed.com", logo: indeedLogo },
+  { id: "glassdoor", name: "Glassdoor", badge: "Salaries & Reviews", domain: "glassdoor.com", logo: glassdoorLogo },
+  { id: "instahyre", name: "Instahyre", badge: "Curated Tech", domain: "instahyre.com", logo: instahyreLogo },
+  { id: "foundit", name: "Foundit", badge: "APAC Roles", domain: "foundit.in", logo: founditLogo },
+  { id: "monster", name: "Monster", badge: "Enterprise", domain: "monster.com", logo: monsterLogo },
+  { id: "shine", name: "Shine", badge: "India Hiring", domain: "shine.com", logo: shineLogo },
+  { id: "timesjobs", name: "TimesJobs", badge: "Corporate", domain: "timesjobs.com", logo: timesJobsLogo },
+  { id: "remotive", name: "Remotive", badge: "Remote Tech", domain: "remotive.com", logo: remotiveLogo },
+  { id: "remoteok", name: "Remote OK", badge: "Distributed Teams", domain: "remoteok.com", logo: remoteOkLogo },
+  { id: "flexjobs", name: "FlexJobs", badge: "Flexible & Remote", domain: "flexjobs.com", logo: flexJobsLogo },
+  { id: "handshake", name: "Handshake", badge: "Early Career", domain: "joinhandshake.com", logo: handshakeLogo },
+  { id: "dice", name: "Dice", badge: "Engineering", domain: "dice.com", logo: diceLogo },
 ];
 
 const SEARCH_STAGES = [
@@ -59,9 +84,13 @@ const SEARCH_STAGES = [
   { label: "Normalizing compensation & metadata", detail: "Deduplicating overlapping listings across portals" },
 ];
 
-function formatSourceLabel(source: string): string {
+function getPortalMeta(source: string) {
   const normalized = (source || "").toLowerCase().trim();
-  const match = JOB_BOARDS.find((b) => b.id === normalized || normalized.includes(b.id));
+  return JOB_BOARDS.find((b) => b.id === normalized || normalized.includes(b.id));
+}
+
+function formatSourceLabel(source: string): string {
+  const match = getPortalMeta(source);
   if (match) return match.name;
   if (!source) return "Job Board";
   return source.charAt(0).toUpperCase() + source.slice(1);
@@ -114,10 +143,13 @@ function CompanyLogo({
       setSrc(`https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=128`);
       setFallbackStage(1);
     } else if (fallbackStage === 1) {
-      const portalDomain =
-        JOB_BOARDS.find((b) => b.id === (source || "").toLowerCase())?.domain || "google.com";
-      setSrc(`https://logo.clearbit.com/${portalDomain}`);
-      setFallbackStage(2);
+      const portal = getPortalMeta(source);
+      if (portal?.logo) {
+        setSrc(portal.logo);
+        setFallbackStage(2);
+      } else {
+        setFallbackStage(3);
+      }
     } else {
       setFallbackStage(3);
     }
@@ -596,6 +628,33 @@ export default function JobSearchPage() {
           </form>
         </div>
 
+        {/* Connected Job Boards Strip */}
+        <div className="jobs-portals-bar" aria-label="Supported job boards">
+          <span className="hidden sm:inline-block shrink-0 text-[11px] font-medium text-[var(--jobs-ink-3)]">
+            Job boards
+          </span>
+          <span className="hidden sm:inline-block h-3.5 w-px bg-[var(--jobs-border)] shrink-0" />
+          <div className="jobs-portals-viewport">
+            <div className="jobs-portals-track">
+              {[...JOB_BOARDS, ...JOB_BOARDS].map((board, idx) => (
+                <div key={`${board.id}-${idx}`} className="jobs-portal-item">
+                  <img
+                    src={board.logo}
+                    alt={board.name}
+                    className="w-4 h-4 object-contain rounded-[3px] shrink-0"
+                  />
+                  <span className="text-[12px] font-medium text-[var(--jobs-ink-2)]">
+                    {board.name}
+                  </span>
+                  <span className="text-[10.5px] text-[var(--jobs-ink-4)]">
+                    {board.badge}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Source Filter Subbar (shown when results exist) */}
         {scrapedJobs.length > 0 && !isScraping && (
           <div className="jobs-subbar">
@@ -623,6 +682,7 @@ export default function JobSearchPage() {
 
               {sourceCounts.map((src) => {
                 const active = selectedSource === src.id;
+                const portal = getPortalMeta(src.id);
                 return (
                   <button
                     key={src.id}
@@ -633,6 +693,13 @@ export default function JobSearchPage() {
                     onClick={() => setSelectedSource(src.id)}
                     className="jobs-tab"
                   >
+                    {portal?.logo && (
+                      <img
+                        src={portal.logo}
+                        alt=""
+                        className="w-3.5 h-3.5 object-contain rounded-[2px] shrink-0"
+                      />
+                    )}
                     <span>{src.label}</span>
                     <span className="text-[11px] text-[var(--jobs-ink-4)] tabular-nums">
                       {src.count}
@@ -766,10 +833,7 @@ export default function JobSearchPage() {
                   No active job search
                 </h2>
                 <p className="text-[12px] text-[var(--jobs-ink-3)] mt-1 max-w-sm leading-relaxed m-0">
-                  Enter a target role and location above to search live openings across LinkedIn, Wellfound, Naukri, and more.
-                </p>
-                <p className="text-[11px] text-[var(--jobs-ink-4)] mt-4 m-0">
-                  Indexed sources: {JOB_BOARDS.map((b) => b.name).join(" · ")}
+                  Enter a target role and location above to search live openings across all connected job boards.
                 </p>
               </m.div>
             ) : (
@@ -787,6 +851,31 @@ export default function JobSearchPage() {
                     mobileShowDetail ? "hidden lg:block" : "block"
                   }`}
                 >
+                  {scrapedJobs.length > 0 && (
+                    <div className="md:hidden p-2.5 border-b border-[var(--jobs-border)] bg-[var(--jobs-subtle)]">
+                      <div className="relative flex items-center">
+                        <Search size={12} className="absolute left-2.5 text-[var(--jobs-ink-4)] pointer-events-none" />
+                        <input
+                          type="text"
+                          value={resultFilterText}
+                          onChange={(e) => setResultFilterText(e.target.value)}
+                          placeholder="Filter within results…"
+                          className="h-8 w-full pl-7 pr-7 rounded-[6px] border border-[var(--jobs-border)] bg-white text-[12.5px] text-[var(--jobs-ink)] placeholder:text-[var(--jobs-ink-4)] focus:outline-none focus:border-[var(--jobs-accent)]"
+                        />
+                        {resultFilterText && (
+                          <button
+                            type="button"
+                            onClick={() => setResultFilterText("")}
+                            className="absolute right-2 text-[var(--jobs-ink-4)] hover:text-[var(--jobs-ink)] cursor-pointer"
+                            aria-label="Clear filter"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {filteredJobs.length === 0 ? (
                     <div className="p-8 text-center">
                       <p className="text-[13px] font-medium text-[var(--jobs-ink)] m-0">
@@ -912,7 +1001,7 @@ export default function JobSearchPage() {
                       </div>
 
                       {/* Inspector Header */}
-                      <div className="p-6">
+                      <div className="p-4 sm:p-6">
                         <div className="flex items-start gap-3.5">
                           <CompanyLogo
                             company={selectedJob.company}
@@ -1026,7 +1115,7 @@ export default function JobSearchPage() {
                       </div>
 
                       {/* Role Details */}
-                      <div className="p-6 flex-1 space-y-5">
+                      <div className="p-4 sm:p-6 flex-1 space-y-5">
                         <div>
                           <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--jobs-ink-3)] m-0">
                             Listing Overview
