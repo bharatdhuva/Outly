@@ -1,78 +1,121 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { m, AnimatePresence } from "motion/react";
+import { dur, ease } from "@/lib/motion-tokens";
 import { api } from "@/lib/api";
-import "./WorkspacePages.css";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import JobsEmptyIllustration from "@/components/JobsEmptyIllustration";
 import {
   Search,
   Building,
   Briefcase,
   MapPin,
-  Clock,
-  DollarSign,
   ExternalLink,
-  PlusCircle,
   Loader2,
-  CheckCircle2,
+  Check,
   Lock,
-  Bookmark
+  Bookmark,
+  ArrowLeft,
+  Sparkles,
+  X,
+  Kanban,
 } from "lucide-react";
-
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
 } from "@/components/ui/dialog";
+import "./JobSearch.css";
 
-
-
-const jobBoards = [
-  { id: "linkedin", name: "LinkedIn Jobs", badge: "MNC & Corporate", domain: "linkedin.com" },
-  { id: "wellfound", name: "Wellfound", badge: "Startup Careers", domain: "wellfound.com" },
-  { id: "naukri", name: "Naukri.com", badge: "Pan-India Hiring", domain: "naukri.com" },
-  { id: "internshala", name: "Internshala", badge: "Internships & Freshers", domain: "internshala.com" },
-  { id: "cutshort", name: "Cutshort", badge: "AI Tech Matching", domain: "cutshort.io" },
-  { id: "indeed", name: "Indeed", badge: "Global Listings", domain: "indeed.com" },
-  { id: "glassdoor", name: "Glassdoor", badge: "Salaries & Reviews", domain: "glassdoor.com" },
-];
-
-function BrandLogo({ domain, name }: { domain: string; name: string }) {
-  return (
-    <img 
-      src={`https://logo.clearbit.com/${domain}`}
-      alt={name}
-      className="h-5 w-5 object-contain rounded-sm shrink-0 mix-blend-multiply"
-      onError={(e) => {
-        const target = e.target as HTMLImageElement;
-        if (!target.dataset.fallback) {
-          target.dataset.fallback = "true";
-          target.src = `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
-        }
-      }}
-    />
-  );
+interface ScrapedJob {
+  id?: string;
+  title: string;
+  company: string;
+  location: string;
+  source: string;
+  url: string;
+  experience?: string;
+  salary?: string;
+  description?: string;
 }
 
-function CompanyLogo({ company, source }: { company: string; source: string }) {
-  // Clean company name for logo domain (e.g. Google -> google.com)
-  const cleaned = company.toLowerCase()
+const JOB_BOARDS = [
+  { id: "linkedin", name: "LinkedIn", domain: "linkedin.com" },
+  { id: "wellfound", name: "Wellfound", domain: "wellfound.com" },
+  { id: "naukri", name: "Naukri", domain: "naukri.com" },
+  { id: "internshala", name: "Internshala", domain: "internshala.com" },
+  { id: "cutshort", name: "Cutshort", domain: "cutshort.io" },
+  { id: "indeed", name: "Indeed", domain: "indeed.com" },
+  { id: "glassdoor", name: "Glassdoor", domain: "glassdoor.com" },
+];
+
+const SEARCH_STAGES = [
+  { label: "Querying live job boards", detail: "Connecting across LinkedIn, Wellfound, Naukri, and Indeed" },
+  { label: "Filtering role & location signals", detail: "Matching titles, seniority, and city or remote criteria" },
+  { label: "Normalizing compensation & metadata", detail: "Deduplicating overlapping listings across portals" },
+];
+
+function formatSourceLabel(source: string): string {
+  const normalized = (source || "").toLowerCase().trim();
+  const match = JOB_BOARDS.find((b) => b.id === normalized || normalized.includes(b.id));
+  if (match) return match.name;
+  if (!source) return "Job Board";
+  return source.charAt(0).toUpperCase() + source.slice(1);
+}
+
+function getRealSalary(salary?: string): string | null {
+  if (!salary) return null;
+  const trimmed = salary.trim();
+  const lower = trimmed.toLowerCase();
+  if (
+    !trimmed ||
+    lower.includes("undisclosed") ||
+    lower === "not specified" ||
+    lower === "n/a" ||
+    lower === "na"
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
+function getJobKey(job: ScrapedJob, index?: number): string {
+  return job.id || `${job.company}-${job.title}-${job.source}-${index ?? ""}`;
+}
+
+function CompanyLogo({
+  company,
+  source,
+  size = "sm",
+}: {
+  company: string;
+  source: string;
+  size?: "sm" | "lg";
+}) {
+  const cleaned = (company || "")
+    .toLowerCase()
     .replace(/\s+/g, "")
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
-  
+
   const [src, setSrc] = useState(`https://logo.clearbit.com/${cleaned}.com`);
   const [fallbackStage, setFallbackStage] = useState(0);
+
+  useEffect(() => {
+    setSrc(`https://logo.clearbit.com/${cleaned}.com`);
+    setFallbackStage(0);
+  }, [cleaned, source]);
 
   const handleErr = () => {
     if (fallbackStage === 0) {
       setSrc(`https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=128`);
       setFallbackStage(1);
     } else if (fallbackStage === 1) {
-      const portalDomain = jobBoards.find(b => b.id === source)?.domain || "google.com";
+      const portalDomain =
+        JOB_BOARDS.find((b) => b.id === (source || "").toLowerCase())?.domain || "google.com";
       setSrc(`https://logo.clearbit.com/${portalDomain}`);
       setFallbackStage(2);
     } else {
@@ -81,28 +124,33 @@ function CompanyLogo({ company, source }: { company: string; source: string }) {
   };
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (img.naturalWidth <= 1) {
+    if (e.currentTarget.naturalWidth <= 1) {
       handleErr();
     }
   };
 
-  // If fallbackStage is 3 (all URL fetches failed) or the company name is empty/invalid,
-  // render the beautiful Office/Building SVG icon.
+  const boxClass = size === "lg" ? "w-11 h-11 rounded-[8px]" : "w-8 h-8 rounded-[6px]";
+  const imgClass = size === "lg" ? "h-7 w-7" : "h-5 w-5";
+  const iconSize = size === "lg" ? 18 : 14;
+
   if (fallbackStage === 3 || !cleaned) {
     return (
-      <div className="w-10 h-10 rounded-xl bg-[#F8F7F4] text-muted-foreground/70 border border-[#e8e2d5] flex items-center justify-center shrink-0 shadow-3xs">
-        <Building className="h-5 w-5 stroke-[1.8] text-outly-accent" />
+      <div
+        className={`${boxClass} bg-[var(--jobs-subtle)] text-[var(--jobs-ink-3)] border border-[var(--jobs-border)] flex items-center justify-center shrink-0`}
+      >
+        <Building size={iconSize} />
       </div>
     );
   }
 
   return (
-    <div className="w-10 h-10 rounded-xl bg-white border border-[#e8e2d5]/60 flex items-center justify-center overflow-hidden shrink-0 shadow-3xs">
-      <img 
-        src={src} 
-        alt={company} 
-        className="h-8 w-8 object-contain shrink-0" 
+    <div
+      className={`${boxClass} bg-white border border-[var(--jobs-border)] flex items-center justify-center overflow-hidden shrink-0`}
+    >
+      <img
+        src={src}
+        alt={company}
+        className={`${imgClass} object-contain shrink-0`}
         onLoad={handleLoad}
         onError={handleErr}
       />
@@ -112,18 +160,29 @@ function CompanyLogo({ company, source }: { company: string; source: string }) {
 
 export default function JobSearchPage() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: settings } = useQuery({
+  useQuery({
     queryKey: ["settings"],
     queryFn: api.settings.get,
   });
 
-  // Search/Scraper State with smart defaults loaded from sessionStorage
-  const [scrapeRole, setScrapeRole] = useState(() => sessionStorage.getItem("job_search_role") || "Backend Engineer");
-  const [scrapeLocation, setScrapeLocation] = useState(() => sessionStorage.getItem("job_search_location") || "Bengaluru");
+  const { data: userData } = useQuery({
+    queryKey: ["user"],
+    queryFn: api.auth.me,
+  });
+
+  // Search State synced to sessionStorage
+  const [scrapeRole, setScrapeRole] = useState(
+    () => sessionStorage.getItem("job_search_role") || "Backend Engineer"
+  );
+  const [scrapeLocation, setScrapeLocation] = useState(
+    () => sessionStorage.getItem("job_search_location") || "Bengaluru"
+  );
   const [isScraping, setIsScraping] = useState(false);
-  const [scrapedJobs, setScrapedJobs] = useState<any[]>(() => {
+  const [searchStage, setSearchStage] = useState(0);
+  const [scrapedJobs, setScrapedJobs] = useState<ScrapedJob[]>(() => {
     try {
       const stored = sessionStorage.getItem("job_search_results");
       return stored ? JSON.parse(stored) : [];
@@ -131,9 +190,16 @@ export default function JobSearchPage() {
       return [];
     }
   });
-  const [isLiveScrape, setIsLiveScrape] = useState(() => sessionStorage.getItem("job_search_is_live") === "true");
+  const [isLiveScrape, setIsLiveScrape] = useState(
+    () => sessionStorage.getItem("job_search_is_live") === "true"
+  );
 
-  // Synchronize state to sessionStorage
+  // Local view filters & selection
+  const [selectedSource, setSelectedSource] = useState<string>("all");
+  const [resultFilterText, setResultFilterText] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+
   useEffect(() => {
     sessionStorage.setItem("job_search_role", scrapeRole);
   }, [scrapeRole]);
@@ -150,17 +216,23 @@ export default function JobSearchPage() {
     sessionStorage.setItem("job_search_is_live", String(isLiveScrape));
   }, [isLiveScrape]);
 
+  useEffect(() => {
+    if (!isScraping) {
+      setSearchStage(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setSearchStage((prev) => (prev < SEARCH_STAGES.length - 1 ? prev + 1 : prev));
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [isScraping]);
+
+  // Free-tier limit countdown
   const [isLimitExceeded, setIsLimitExceeded] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [unlockAtTime, setUnlockAtTime] = useState<string | null>(null);
   const [countdownText, setCountdownText] = useState("");
 
-  const { data: userData } = useQuery({
-    queryKey: ["user"],
-    queryFn: api.auth.me,
-  });
-
-  // Helper to compute countdown text from an unlock ISO timestamp
   const getCountdown = (unlockIso: string): string => {
     const diff = new Date(unlockIso).getTime() - Date.now();
     if (diff <= 0) return "";
@@ -172,7 +244,6 @@ export default function JobSearchPage() {
     return `${mins}m ${pad(secs)}s`;
   };
 
-  // Load user-specific limit status from localStorage (timestamp-based auto-expiry)
   useEffect(() => {
     const userPrefix = userData?.user?.id || "anonymous";
     const storageKey = `job_search_limit_unlock_${userPrefix}`;
@@ -181,7 +252,6 @@ export default function JobSearchPage() {
     if (stored) {
       const unlockTime = new Date(stored).getTime();
       if (Date.now() >= unlockTime) {
-        // Limit has expired — clear it
         localStorage.removeItem(storageKey);
         setIsLimitExceeded(false);
         setUnlockAtTime(null);
@@ -195,11 +265,8 @@ export default function JobSearchPage() {
     }
   }, [userData]);
 
-  // Tick countdown every second and auto-unlock when time passes
   useEffect(() => {
     if (!unlockAtTime) return;
-    
-    // Initial call to set the live state immediately on mount or key change
     setCountdownText(getCountdown(unlockAtTime));
 
     const timer = setInterval(() => {
@@ -218,25 +285,19 @@ export default function JobSearchPage() {
     return () => clearInterval(timer);
   }, [unlockAtTime, userData]);
 
-  
-  // Track which job IDs have been added during this session
+  // Tracked applications sync
   const [trackedJobIds, setTrackedJobIds] = useState<Record<string, boolean>>({});
-
-  // Query applications list to check track status dynamically
   const { data: applications = [] } = useQuery({
     queryKey: ["applications"],
     queryFn: api.applications.list,
   });
 
-  // Mutation to track job in Kanban pipeline
   const trackJobMutation = useMutation({
     mutationFn: api.applications.create,
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", "stats"] });
-      toast({
-        title: "Stage Updated",
-      });
+      toast({ title: "Saved to Job Tracker" });
     },
     onError: (err) => {
       toast({
@@ -244,18 +305,15 @@ export default function JobSearchPage() {
         title: "Track Failed",
         description: String(err),
       });
-    }
+    },
   });
 
-  // Mutation to delete/unsave job from Kanban pipeline
   const deleteJobMutation = useMutation({
     mutationFn: api.applications.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", "stats"] });
-      toast({
-        title: "Stage Updated",
-      });
+      toast({ title: "Removed from Job Tracker" });
     },
     onError: (err) => {
       toast({
@@ -263,18 +321,20 @@ export default function JobSearchPage() {
         title: "Remove Failed",
         description: String(err),
       });
-    }
+    },
   });
 
   const handleScrapeJobs = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLimitExceeded) {
-      window.dispatchEvent(new CustomEvent("outly_limit_exceeded", {
-        detail: {
-          code: "LIMIT_JOB_SEARCH_EXCEEDED",
-          message: "Free tier is limited to 3 job searches per 12 hours."
-        }
-      }));
+      window.dispatchEvent(
+        new CustomEvent("outly_limit_exceeded", {
+          detail: {
+            code: "LIMIT_JOB_SEARCH_EXCEEDED",
+            message: "Free tier is limited to 3 job searches per 12 hours.",
+          },
+        })
+      );
       return;
     }
     if (!scrapeRole.trim()) {
@@ -288,20 +348,25 @@ export default function JobSearchPage() {
 
     setIsScraping(true);
     setScrapedJobs([]);
+    setSelectedSource("all");
+    setResultFilterText("");
+    setSelectedIndex(0);
+    setMobileShowDetail(false);
+
     try {
       const res = await api.scraper.jobs(scrapeRole, scrapeLocation, "");
-      setScrapedJobs(res.jobs);
-      setIsLiveScrape(res.isLive);
-      toast({
-        title: "Job search updated",
-      });
+      setScrapedJobs(res.jobs || []);
+      setIsLiveScrape(Boolean(res.isLive));
+      toast({ title: "Job search updated" });
     } catch (err: any) {
       const errStr = String(err);
-      const isLimitError = errStr.includes("LIMIT_JOB_SEARCH_EXCEEDED") || errStr.toLowerCase().includes("limit reached");
+      const isLimitError =
+        errStr.includes("LIMIT_JOB_SEARCH_EXCEEDED") ||
+        errStr.toLowerCase().includes("limit reached");
 
       if (isLimitError) {
         setIsLimitExceeded(true);
-        const unlockIso = (err as any)?.data?.unlockAt || null;
+        const unlockIso = err?.data?.unlockAt || null;
         if (unlockIso) {
           setUnlockAtTime(unlockIso);
           setCountdownText(getCountdown(unlockIso));
@@ -320,10 +385,8 @@ export default function JobSearchPage() {
     }
   };
 
-  const handleTrackJob = (job: any) => {
-    // Generate a unique session key for tracking button states
+  const handleTrackJob = (job: ScrapedJob) => {
     const jobKey = `${job.company}-${job.title}-${job.source}`;
-    
     trackJobMutation.mutate({
       company: job.company,
       role: job.title,
@@ -333,7 +396,6 @@ export default function JobSearchPage() {
       notes: `Scraped from ${job.source}. Experience Level: ${job.experience || "N/A"}. Salary Estimate: ${job.salary || "N/A"}.`,
       email_history: "[]",
     });
-
     setTrackedJobIds((prev) => ({ ...prev, [jobKey]: true }));
   };
 
@@ -345,335 +407,708 @@ export default function JobSearchPage() {
           delete updated[jobKey];
           return updated;
         });
-      }
+      },
     });
   };
 
+  const handleTailorResume = (job: ScrapedJob) => {
+    const listing = `${job.title} at ${job.company}`;
+    sessionStorage.setItem("rt_listing", listing);
+    sessionStorage.setItem("rt_url", job.url);
+    sessionStorage.setItem(
+      "rt_jobDesc",
+      `${listing}\n${typeof job.description === "string" ? job.description : ""}`
+    );
+    sessionStorage.removeItem("rt_tailoredResult");
+    navigate("/resume-tailor");
+  };
+
+  // Source counts & filtered list
+  const sourceCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    scrapedJobs.forEach((job) => {
+      const key = (job.source || "other").toLowerCase().trim();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return Object.entries(counts).map(([id, count]) => ({
+      id,
+      label: formatSourceLabel(id),
+      count,
+    }));
+  }, [scrapedJobs]);
+
+  const filteredJobs = useMemo(() => {
+    const query = resultFilterText.trim().toLowerCase();
+    return scrapedJobs.filter((job) => {
+      const sourceMatch =
+        selectedSource === "all" ||
+        (job.source || "other").toLowerCase().trim() === selectedSource;
+      if (!sourceMatch) return false;
+      if (!query) return true;
+      return (
+        (job.title || "").toLowerCase().includes(query) ||
+        (job.company || "").toLowerCase().includes(query) ||
+        (job.location || "").toLowerCase().includes(query)
+      );
+    });
+  }, [scrapedJobs, selectedSource, resultFilterText]);
+
+  useEffect(() => {
+    if (selectedIndex >= filteredJobs.length) {
+      setSelectedIndex(0);
+    }
+  }, [filteredJobs.length, selectedIndex]);
+
+  const selectedJob = filteredJobs[selectedIndex] || null;
+
+  const getMatchInfo = (job: ScrapedJob) => {
+    const jobKey = `${job.company}-${job.title}-${job.source}`;
+    const matchedApp = applications.find(
+      (app) =>
+        app.company.toLowerCase().trim() === (job.company || "").toLowerCase().trim() &&
+        app.role.toLowerCase().trim() === (job.title || "").toLowerCase().trim()
+    );
+    return {
+      jobKey,
+      matchedApp,
+      isSaved: Boolean(matchedApp || trackedJobIds[jobKey]),
+    };
+  };
+
   return (
-    <div className="job-finder-page workspace-refresh-page landing-style-page mx-auto w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-8 space-y-6 animate-fade-in pb-20 text-left font-sans">
-      
-      {/* Top Header */}
-      <div className="workspace-page-header job-finder-header flex items-center justify-between gap-4 text-left">
-        <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 tracking-tight">
-          Job Search
-        </h1>
-      </div>
-
-      {/* Job Portals Horizontal Marquee */}
-      <div className="job-board-strip slider-mask relative w-full py-2 overflow-hidden group">
-        <div className="animate-marquee flex items-center gap-8">
-          {[...jobBoards, ...jobBoards, ...jobBoards].map((board, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-2.5 shrink-0 opacity-80 hover:opacity-100 transition-opacity cursor-pointer group/item select-none"
-            >
-              <BrandLogo domain={board.domain} name={board.name} />
-              <div className="text-left">
-                <p className="text-xs font-bold text-neutral-800 leading-snug group-hover/item:text-black transition-colors">{board.name}</p>
-                <span className="text-[10px] font-medium text-neutral-400">{board.badge}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Filter Parameters Form */}
-      <section className="job-filter-panel rounded-2xl border border-neutral-200/80 bg-white p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)] text-left">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-2">
-            <Search className="h-3.5 w-3.5 text-neutral-500" />
-            Filter Parameters
-          </h2>
-          {isLimitExceeded && countdownText && (
-            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-              <Lock className="w-3 h-3" />
-              Unlocks in {countdownText}
-            </span>
-          )}
-        </div>
-        
-        <form onSubmit={handleScrapeJobs} className="job-filter-form grid gap-4 md:grid-cols-3 items-end text-xs font-medium">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
-              <Briefcase className="h-3.5 w-3.5 text-neutral-400" /> Target Role
-            </label>
-            <Input
-              required
-              placeholder="Enter role or job title"
-              value={scrapeRole}
-              onChange={(e) => setScrapeRole(e.target.value)}
-              className="bg-neutral-50/50 hover:bg-white focus:bg-white border-neutral-200 text-xs h-10 focus-visible:ring-1 focus-visible:ring-black placeholder:text-neutral-400 rounded-xl shadow-none transition-all"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-neutral-400" /> Location
-            </label>
-            <Input
-              placeholder="Enter location or remote"
-              value={scrapeLocation}
-              onChange={(e) => setScrapeLocation(e.target.value)}
-              className="bg-neutral-50/50 hover:bg-white focus:bg-white border-neutral-200 text-xs h-10 focus-visible:ring-1 focus-visible:ring-black placeholder:text-neutral-400 rounded-xl shadow-none transition-all"
-            />
-          </div>
-
-          <Button 
-            type="submit" 
-            disabled={isScraping} 
-            className={`workspace-primary-action h-10 w-full font-medium tracking-normal rounded-full text-xs shadow-sm active:scale-[0.98] transition-all gap-1.5 cursor-pointer ${
-              isLimitExceeded 
-                ? "bg-amber-600 hover:bg-amber-700 text-white" 
-                : "bg-black hover:bg-neutral-800 text-white"
-            }`}
-          >
-            {isScraping ? (
+    <m.div
+      className="outly-jobs"
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: dur.normal, ease: ease.out }}
+    >
+      <div className="jobs-shell">
+        {/* Top Workspace Header */}
+        <header className="jobs-topbar">
+          <div className="flex items-center gap-3 min-w-0">
+            <h1 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--jobs-ink)] m-0">
+              Job Search
+            </h1>
+            {scrapedJobs.length > 0 && !isScraping && (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Searching live portals...
-              </>
-            ) : isLimitExceeded ? (
-              <>
-                <Lock className="h-3.5 w-3.5" />
-                Limit Reached{countdownText ? ` · ${countdownText}` : " (3/3)"}
-              </>
-            ) : (
-              <>
-                <Search className="h-3.5 w-3.5" />
-                Find Positions
+                <span className="text-[var(--jobs-border-strong)] select-none">/</span>
+                <span className="text-[12.5px] text-[var(--jobs-ink-3)] truncate">
+                  {scrapeRole}
+                  {scrapeLocation ? ` · ${scrapeLocation}` : ""}
+                </span>
               </>
             )}
-          </Button>
-        </form>
-      </section>
+          </div>
 
-      {/* Scraped Jobs listings list */}
-      <div className="job-results-section space-y-4 text-left">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-sm font-bold text-neutral-900 flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-neutral-600" />
-              Live Search Results
-            </h3>
-            {scrapedJobs.length > 0 && (
-              <span className="text-[11px] font-semibold text-neutral-600 bg-neutral-100 px-2.5 py-0.5 rounded-full border border-neutral-200/70">
-                {scrapedJobs.length} {scrapedJobs.length === 1 ? "position" : "positions"}
+          <div className="flex items-center gap-2 shrink-0">
+            {isLimitExceeded && countdownText && (
+              <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[6px] border border-[var(--jobs-warn-line)] bg-[var(--jobs-warn-soft)] text-[var(--jobs-warn)] text-[11.5px] font-medium tabular-nums">
+                <Lock size={11} />
+                Unlocks in {countdownText}
               </span>
             )}
-          </div>
 
-          {scrapedJobs.length > 0 && (
-            <span className="text-[10px] text-neutral-400 font-mono tracking-widest uppercase">
-              Outly Live Search
-            </span>
-          )}
+            {scrapedJobs.length > 0 && !isScraping && (
+              <>
+                <span className="hidden sm:inline-flex items-center h-7 px-2.5 rounded-[6px] border border-[var(--jobs-border)] bg-[var(--jobs-subtle)] text-[var(--jobs-ink-2)] text-[11.5px] font-medium tabular-nums">
+                  {filteredJobs.length} {filteredJobs.length === 1 ? "position" : "positions"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/tracker")}
+                  className="jobs-btn"
+                >
+                  <Kanban size={13} />
+                  <span className="hidden sm:inline">Tracker</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScrapedJobs([]);
+                    setSelectedSource("all");
+                    setResultFilterText("");
+                    setSelectedIndex(0);
+                    setMobileShowDetail(false);
+                  }}
+                  className="jobs-btn jobs-btn-ghost w-8 px-0"
+                  title="Clear results"
+                  aria-label="Clear results"
+                >
+                  <X size={14} />
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Search & Filter Toolbar */}
+        <div className="jobs-searchbar">
+          <form onSubmit={handleScrapeJobs} className="jobs-search-form">
+            <div className="jobs-input-wrap">
+              <Briefcase size={14} className="jobs-input-icon" />
+              <input
+                type="text"
+                required
+                aria-label="Target role"
+                placeholder="Role or job title (e.g. Backend Engineer)"
+                value={scrapeRole}
+                onChange={(e) => setScrapeRole(e.target.value)}
+                className="jobs-input"
+              />
+            </div>
+
+            <div className="jobs-input-wrap">
+              <MapPin size={14} className="jobs-input-icon" />
+              <input
+                type="text"
+                aria-label="Location"
+                placeholder="City or remote (e.g. Bengaluru)"
+                value={scrapeLocation}
+                onChange={(e) => setScrapeLocation(e.target.value)}
+                className="jobs-input"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isScraping}
+              className={`jobs-btn h-[34px] px-3.5 ${
+                isLimitExceeded ? "jobs-btn-warn" : "jobs-btn-primary"
+              }`}
+            >
+              {isScraping ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Searching…</span>
+                </>
+              ) : isLimitExceeded ? (
+                <>
+                  <Lock size={13} />
+                  <span>Limit reached (3/3)</span>
+                </>
+              ) : (
+                <>
+                  <Search size={13} />
+                  <span>Find positions</span>
+                </>
+              )}
+            </button>
+          </form>
         </div>
 
-        {isScraping ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div 
-                key={n}
-                className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] min-h-[260px] flex flex-col justify-between animate-pulse"
+        {/* Source Filter Subbar (shown when results exist) */}
+        {scrapedJobs.length > 0 && !isScraping && (
+          <div className="jobs-subbar">
+            <div className="jobs-tabs" role="tablist" aria-label="Filter by source">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedSource === "all"}
+                data-active={selectedSource === "all"}
+                onClick={() => setSelectedSource("all")}
+                className="jobs-tab"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 bg-neutral-100 rounded-xl" />
-                    <div className="w-14 h-6 bg-neutral-100 rounded-full" />
-                  </div>
-                  <div className="space-y-2 pt-1">
-                    <div className="h-4 bg-neutral-100 rounded w-3/4" />
-                    <div className="h-3 bg-neutral-100 rounded w-1/2" />
-                  </div>
-                  <div className="space-y-1.5 pt-2">
-                    <div className="h-3 bg-neutral-100 rounded w-5/6" />
-                  </div>
-                </div>
-                <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
-                  <div className="h-3 bg-neutral-100 rounded w-1/4" />
-                  <div className="h-8 bg-neutral-100 rounded-lg w-20" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : scrapedJobs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-14 text-center min-h-[320px] flex flex-col items-center justify-center shadow-sm">
-            <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-400 mb-3">
-              <Search className="h-5 w-5" />
+                <span>All</span>
+                <span className="text-[11px] text-[var(--jobs-ink-4)] tabular-nums">
+                  {scrapedJobs.length}
+                </span>
+                {selectedSource === "all" && (
+                  <m.div
+                    layoutId="jobs-source-tab"
+                    className="jobs-tab-indicator"
+                    transition={{ duration: 0.16, ease: ease.out }}
+                  />
+                )}
+              </button>
+
+              {sourceCounts.map((src) => {
+                const active = selectedSource === src.id;
+                return (
+                  <button
+                    key={src.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-active={active}
+                    onClick={() => setSelectedSource(src.id)}
+                    className="jobs-tab"
+                  >
+                    <span>{src.label}</span>
+                    <span className="text-[11px] text-[var(--jobs-ink-4)] tabular-nums">
+                      {src.count}
+                    </span>
+                    {active && (
+                      <m.div
+                        layoutId="jobs-source-tab"
+                        className="jobs-tab-indicator"
+                        transition={{ duration: 0.16, ease: ease.out }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            <h4 className="text-sm font-bold text-neutral-800">No active job search</h4>
-            <p className="text-xs text-neutral-400 max-w-sm mt-1 leading-relaxed">
-              Enter target role and location parameters above to search live across LinkedIn, Wellfound, Naukri, and more.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {scrapedJobs.map((job, idx) => {
-              const jobKey = `${job.company}-${job.title}-${job.source}`;
-              
-              // Dynamic check against backend list + session local tracking
-              const matchedApp = applications.find(
-                (app) =>
-                  app.company.toLowerCase().trim() === job.company.toLowerCase().trim() &&
-                  app.role.toLowerCase().trim() === job.title.toLowerCase().trim()
-              );
-              
-              const isAlreadyTracked = !!matchedApp || trackedJobIds[jobKey];
 
-              // Realistic posted date
-              const getPostedDate = (index: number) => {
-                const days = [
-                  "Just now",
-                  "1 day ago",
-                  "2 days ago",
-                  "3 days ago",
-                  "5 days ago",
-                  "1 week ago",
-                  "2 weeks ago"
-                ];
-                return days[index % days.length];
-              };
-
-              const getMockSalary = (index: number) => {
-                const salaries = [
-                  "₹18 - 25 LPA",
-                  "₹12 - 18 LPA",
-                  "₹25 - 35 LPA",
-                  "₹15 - 22 LPA",
-                  "₹30 - 45 LPA",
-                  "₹10 - 16 LPA"
-                ];
-                return salaries[index % salaries.length];
-              };
-
-              return (
-                <div
-                  key={idx}
-                  className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-neutral-300 transition-all duration-200 flex flex-col justify-between min-h-[280px] text-left space-y-4"
-                >
-                  <div className="space-y-3">
-                    {/* Top Row: Company Logo & Save button */}
-                    <div className="flex items-center justify-between">
-                      <CompanyLogo company={job.company} source={job.source} />
-                      
-                      {isAlreadyTracked ? (
-                        <button
-                          onClick={() => {
-                            if (matchedApp) {
-                              handleUntrackJob(matchedApp.id, jobKey);
-                            }
-                          }}
-                          disabled={deleteJobMutation.isPending}
-                          className="group/saved flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-900 text-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-[11px] font-semibold shadow-xs cursor-pointer select-none transition-all border border-transparent"
-                        >
-                          <Bookmark className="w-3.5 h-3.5 fill-white text-white group-hover/saved:fill-transparent group-hover/saved:text-red-500 shrink-0 transition-colors" />
-                          <span className="group-hover/saved:hidden">Saved</span>
-                          <span className="hidden group-hover/saved:inline">Unsave</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleTrackJob(job)}
-                          disabled={trackJobMutation.isPending}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200/90 text-[11px] font-medium text-neutral-600 bg-white hover:bg-neutral-50 hover:text-neutral-900 active:scale-[0.97] transition-all cursor-pointer shadow-xs"
-                        >
-                          <Bookmark className="w-3.5 h-3.5 shrink-0" />
-                          <span>Save</span>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Company Name & Posted Date */}
-                    <div className="text-[11px] font-medium text-neutral-400 flex items-center gap-1.5">
-                      <span className="font-bold text-neutral-800 truncate max-w-[140px]">{job.company}</span>
-                      <span>•</span>
-                      <span>{getPostedDate(idx)}</span>
-                    </div>
-
-                    {/* Job Title */}
-                    <h4 className="text-[15px] font-bold text-neutral-900 tracking-tight leading-snug line-clamp-2" title={job.title}>
-                      {job.title}
-                    </h4>
-                    
-                    {/* Tag Pills */}
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {job.location && (
-                        <span className="text-[10px] font-medium bg-neutral-100 text-neutral-600 px-2.5 py-0.5 rounded-md border border-neutral-200/40">
-                          {job.location.split("/")[0].trim()}
-                        </span>
-                      )}
-                      {job.experience && (
-                        <span className="text-[10px] font-medium bg-neutral-100 text-neutral-600 px-2.5 py-0.5 rounded-md border border-neutral-200/40">
-                          {job.experience}
-                        </span>
-                      )}
-                      <span className="text-[10px] font-semibold bg-neutral-100 text-neutral-500 px-2.5 py-0.5 rounded-md border border-neutral-200/40 uppercase tracking-wider font-mono">
-                        {job.source}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Footer: Salary & Apply Button */}
-                  <div className="flex items-center justify-between pt-3.5 border-t border-neutral-100">
-                    <div className="text-left leading-tight">
-                      <p className="text-[13px] font-bold text-neutral-900">
-                        {job.salary && !job.salary.includes("Undisclosed") && job.salary !== "Not specified" && job.salary !== "Salary Undisclosed"
-                          ? job.salary
-                          : getMockSalary(idx)}
-                      </p>
-                      <span className="text-[10px] text-neutral-400 font-normal">
-                        {job.location || "Bengaluru / Remote"}
-                      </span>
-                    </div>
-
-                    <Button size="sm" variant="outline" onClick={()=>{
-                      const listing = job.title+" at "+job.company;
-                      sessionStorage.setItem("rt_listing",listing);
-                      sessionStorage.setItem("rt_url",job.url);
-                      sessionStorage.setItem("rt_jobDesc",listing+"\n"+("description" in job && typeof job.description==="string"?job.description:""));
-                      sessionStorage.removeItem("rt_tailoredResult");
-                      window.location.assign("/resume-tailor");
-                    }}>Tailor resume</Button>
-                    <Button
-                      asChild
-                      className="bg-black hover:bg-neutral-800 text-white font-medium text-xs px-3.5 h-8 rounded-lg shadow-sm cursor-pointer active:scale-[0.97] transition-all"
-                    >
-                      <a href={job.url} target="_blank" rel="noopener noreferrer">
-                        <span>Apply now</span>
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
+            <div className="hidden md:flex items-center gap-2 shrink-0">
+              <div className="relative flex items-center">
+                <Search size={12} className="absolute left-2.5 text-[var(--jobs-ink-4)] pointer-events-none" />
+                <input
+                  type="text"
+                  value={resultFilterText}
+                  onChange={(e) => setResultFilterText(e.target.value)}
+                  placeholder="Filter results…"
+                  className="h-7 w-44 pl-7 pr-6 rounded-[6px] border border-[var(--jobs-border)] bg-[var(--jobs-subtle)] text-[12px] text-[var(--jobs-ink)] placeholder:text-[var(--jobs-ink-4)] focus:outline-none focus:border-[var(--jobs-accent)] focus:bg-white transition-colors"
+                />
+                {resultFilterText && (
+                  <button
+                    type="button"
+                    onClick={() => setResultFilterText("")}
+                    className="absolute right-1.5 text-[var(--jobs-ink-4)] hover:text-[var(--jobs-ink)] cursor-pointer"
+                    aria-label="Clear filter"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+              {isLiveScrape && (
+                <span className="text-[11px] text-[var(--jobs-ink-4)] font-medium">
+                  Live index
+                </span>
+              )}
+            </div>
           </div>
         )}
+
+        {/* Main Workspace Body */}
+        <div className="jobs-body">
+          <AnimatePresence mode="wait">
+            {isScraping ? (
+              <m.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: dur.fast, ease: ease.out }}
+                className="jobs-split"
+              >
+                <div className="jobs-list-pane">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <div
+                      key={n}
+                      className="px-4 py-3.5 border-b border-[var(--jobs-border)] flex items-start gap-3 animate-pulse"
+                    >
+                      <div className="w-8 h-8 rounded-[6px] bg-zinc-100 shrink-0" />
+                      <div className="flex-1 space-y-2 pt-0.5">
+                        <div className="h-3.5 bg-zinc-100 rounded w-3/4" />
+                        <div className="h-3 bg-zinc-100 rounded w-1/2" />
+                        <div className="h-2.5 bg-zinc-100 rounded w-1/3" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="jobs-detail-pane items-center justify-center p-8 text-center">
+                  <div className="max-w-sm w-full flex flex-col items-center">
+                    <JobsEmptyIllustration variant="searching" />
+                    <h2 className="text-[14px] font-semibold text-[var(--jobs-ink)] mt-2 m-0">
+                      Searching live job boards
+                    </h2>
+                    <p className="text-[12px] text-[var(--jobs-ink-3)] mt-1 mb-5 m-0">
+                      Looking up <span className="font-medium text-[var(--jobs-ink-2)]">{scrapeRole}</span>
+                      {scrapeLocation ? ` in ${scrapeLocation}` : ""}
+                    </p>
+
+                    <div className="w-full text-left border border-[var(--jobs-border)] rounded-[8px] bg-[var(--jobs-subtle)] divide-y divide-[var(--jobs-border)]">
+                      {SEARCH_STAGES.map((stage, idx) => {
+                        const done = idx < searchStage;
+                        const active = idx === searchStage;
+                        return (
+                          <div key={stage.label} className="px-3.5 py-2.5 flex items-start gap-2.5">
+                            <div className="mt-0.5 shrink-0">
+                              {done ? (
+                                <Check size={13} className="text-[var(--jobs-accent)]" />
+                              ) : active ? (
+                                <Loader2 size={13} className="animate-spin text-[var(--jobs-accent)]" />
+                              ) : (
+                                <div className="w-3 h-3 rounded-full border border-zinc-300 mt-0.5" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p
+                                className={`text-[12px] font-medium m-0 ${
+                                  active || done ? "text-[var(--jobs-ink)]" : "text-[var(--jobs-ink-4)]"
+                                }`}
+                              >
+                                {stage.label}
+                              </p>
+                              <p className="text-[11px] text-[var(--jobs-ink-3)] m-0 mt-0.5">
+                                {stage.detail}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </m.div>
+            ) : scrapedJobs.length === 0 ? (
+              <m.div
+                key="empty"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: dur.normal, ease: ease.out }}
+                className="flex-1 flex flex-col items-center justify-center p-8 text-center"
+              >
+                <JobsEmptyIllustration variant="idle" />
+                <h2 className="text-[14px] font-semibold text-[var(--jobs-ink)] mt-2 m-0">
+                  No active job search
+                </h2>
+                <p className="text-[12px] text-[var(--jobs-ink-3)] mt-1 max-w-sm leading-relaxed m-0">
+                  Enter a target role and location above to search live openings across LinkedIn, Wellfound, Naukri, and more.
+                </p>
+                <p className="text-[11px] text-[var(--jobs-ink-4)] mt-4 m-0">
+                  Indexed sources: {JOB_BOARDS.map((b) => b.name).join(" · ")}
+                </p>
+              </m.div>
+            ) : (
+              <m.div
+                key="results"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: dur.fast, ease: ease.out }}
+                className="jobs-split"
+              >
+                {/* Left Rail: Compact Job List */}
+                <div
+                  className={`jobs-list-pane ${
+                    mobileShowDetail ? "hidden lg:block" : "block"
+                  }`}
+                >
+                  {filteredJobs.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <p className="text-[13px] font-medium text-[var(--jobs-ink)] m-0">
+                        No matching listings
+                      </p>
+                      <p className="text-[12px] text-[var(--jobs-ink-3)] mt-1 m-0">
+                        Try clearing your source or keyword filter.
+                      </p>
+                    </div>
+                  ) : (
+                    filteredJobs.map((job, idx) => {
+                      const selected = idx === selectedIndex;
+                      const realSalary = getRealSalary(job.salary);
+                      const { jobKey, matchedApp, isSaved } = getMatchInfo(job);
+
+                      return (
+                        <div
+                          key={getJobKey(job, idx)}
+                          role="button"
+                          tabIndex={0}
+                          data-selected={selected}
+                          onClick={() => {
+                            setSelectedIndex(idx);
+                            setMobileShowDetail(true);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedIndex(idx);
+                              setMobileShowDetail(true);
+                            }
+                          }}
+                          className="jobs-row"
+                        >
+                          <CompanyLogo company={job.company} source={job.source} size="sm" />
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="text-[13px] font-semibold text-[var(--jobs-ink)] leading-snug line-clamp-2 m-0">
+                                {job.title}
+                              </h3>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isSaved && matchedApp) {
+                                    handleUntrackJob(matchedApp.id, jobKey);
+                                  } else if (!isSaved) {
+                                    handleTrackJob(job);
+                                  }
+                                }}
+                                disabled={trackJobMutation.isPending || deleteJobMutation.isPending}
+                                title={isSaved ? "Saved in Tracker" : "Save to Tracker"}
+                                aria-label={isSaved ? "Remove from Tracker" : "Save to Tracker"}
+                                className={`shrink-0 w-7 h-7 rounded-[6px] border flex items-center justify-center transition-colors cursor-pointer ${
+                                  isSaved
+                                    ? "bg-[var(--jobs-accent-soft)] border-[var(--jobs-accent-line)] text-[var(--jobs-accent)]"
+                                    : "bg-white border-[var(--jobs-border)] text-[var(--jobs-ink-4)] hover:text-[var(--jobs-ink)] hover:border-[var(--jobs-border-strong)]"
+                                }`}
+                              >
+                                <Bookmark
+                                  size={13}
+                                  className={isSaved ? "fill-current" : ""}
+                                />
+                              </button>
+                            </div>
+
+                            <p className="text-[12px] text-[var(--jobs-ink-2)] truncate mt-0.5 m-0">
+                              {job.company}
+                              {job.location ? ` · ${job.location.split("/")[0].trim()}` : ""}
+                            </p>
+
+                            <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[var(--jobs-ink-3)]">
+                              <span className="font-medium text-[var(--jobs-ink-3)]">
+                                {formatSourceLabel(job.source)}
+                              </span>
+                              {realSalary && (
+                                <>
+                                  <span className="text-[var(--jobs-border-strong)]">·</span>
+                                  <span className="tabular-nums text-[var(--jobs-ink-2)] font-medium">
+                                    {realSalary}
+                                  </span>
+                                </>
+                              )}
+                              {job.experience && (
+                                <>
+                                  <span className="text-[var(--jobs-border-strong)]">·</span>
+                                  <span className="truncate">{job.experience}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Right Inspector: Selected Job Details */}
+                <div
+                  className={`jobs-detail-pane ${
+                    mobileShowDetail ? "flex" : "hidden lg:flex"
+                  }`}
+                >
+                  {selectedJob ? (
+                    <m.div
+                      key={getJobKey(selectedJob, selectedIndex)}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16, ease: ease.out }}
+                      className="flex flex-col min-h-full"
+                    >
+                      {/* Mobile back control */}
+                      <div className="lg:hidden px-4 py-2.5 border-b border-[var(--jobs-border)] bg-[var(--jobs-subtle)]">
+                        <button
+                          type="button"
+                          onClick={() => setMobileShowDetail(false)}
+                          className="jobs-btn h-7 px-2.5 text-[12px]"
+                        >
+                          <ArrowLeft size={13} />
+                          <span>All results</span>
+                        </button>
+                      </div>
+
+                      {/* Inspector Header */}
+                      <div className="p-6">
+                        <div className="flex items-start gap-3.5">
+                          <CompanyLogo
+                            company={selectedJob.company}
+                            source={selectedJob.source}
+                            size="lg"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 text-[12px] text-[var(--jobs-ink-3)]">
+                              <span className="font-medium text-[var(--jobs-ink-2)]">
+                                {selectedJob.company}
+                              </span>
+                              <span>·</span>
+                              <span>{formatSourceLabel(selectedJob.source)}</span>
+                            </div>
+                            <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--jobs-ink)] leading-snug mt-0.5 m-0">
+                              {selectedJob.title}
+                            </h2>
+                          </div>
+                        </div>
+
+                        {/* Action Bar */}
+                        <div className="flex flex-wrap items-center gap-2 mt-5">
+                          <a
+                            href={selectedJob.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="jobs-btn jobs-btn-primary"
+                          >
+                            <span>Apply on {formatSourceLabel(selectedJob.source)}</span>
+                            <ExternalLink size={12} />
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleTailorResume(selectedJob)}
+                            className="jobs-btn"
+                          >
+                            <Sparkles size={13} className="text-[var(--jobs-accent)]" />
+                            <span>Tailor resume</span>
+                          </button>
+
+                          {(() => {
+                            const { jobKey, matchedApp, isSaved } = getMatchInfo(selectedJob);
+                            return isSaved ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (matchedApp) {
+                                    handleUntrackJob(matchedApp.id, jobKey);
+                                  }
+                                }}
+                                disabled={deleteJobMutation.isPending}
+                                className="jobs-btn jobs-btn-saved group"
+                              >
+                                <Bookmark size={13} className="fill-current" />
+                                <span className="group-hover:hidden">Saved in Tracker</span>
+                                <span className="hidden group-hover:inline">Remove</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleTrackJob(selectedJob)}
+                                disabled={trackJobMutation.isPending}
+                                className="jobs-btn"
+                              >
+                                <Bookmark size={13} />
+                                <span>Save to Tracker</span>
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </div>
+
+                      {/* Structured Metadata Grid */}
+                      <div className="jobs-meta-grid">
+                        <div className="jobs-meta-cell">
+                          <p className="text-[11px] font-medium text-[var(--jobs-ink-3)] m-0">
+                            Location
+                          </p>
+                          <p className="text-[12.5px] font-medium text-[var(--jobs-ink)] mt-0.5 truncate m-0">
+                            {selectedJob.location || "Not specified"}
+                          </p>
+                        </div>
+
+                        <div className="jobs-meta-cell">
+                          <p className="text-[11px] font-medium text-[var(--jobs-ink-3)] m-0">
+                            Experience
+                          </p>
+                          <p className="text-[12.5px] font-medium text-[var(--jobs-ink)] mt-0.5 truncate m-0">
+                            {selectedJob.experience || "Not specified"}
+                          </p>
+                        </div>
+
+                        <div className="jobs-meta-cell">
+                          <p className="text-[11px] font-medium text-[var(--jobs-ink-3)] m-0">
+                            Compensation
+                          </p>
+                          <p className="text-[12.5px] font-medium text-[var(--jobs-ink)] mt-0.5 truncate tabular-nums m-0">
+                            {getRealSalary(selectedJob.salary) || "Not disclosed"}
+                          </p>
+                        </div>
+
+                        <div className="jobs-meta-cell">
+                          <p className="text-[11px] font-medium text-[var(--jobs-ink-3)] m-0">
+                            Source
+                          </p>
+                          <p className="text-[12.5px] font-medium text-[var(--jobs-ink)] mt-0.5 truncate m-0">
+                            {formatSourceLabel(selectedJob.source)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Role Details */}
+                      <div className="p-6 flex-1 space-y-5">
+                        <div>
+                          <h3 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--jobs-ink-3)] m-0">
+                            Listing Overview
+                          </h3>
+                          {selectedJob.description ? (
+                            <p className="text-[13px] text-[var(--jobs-ink-2)] leading-[1.68] whitespace-pre-wrap mt-2.5 m-0">
+                              {selectedJob.description}
+                            </p>
+                          ) : (
+                            <p className="text-[13px] text-[var(--jobs-ink-2)] leading-[1.68] mt-2.5 m-0">
+                              Indexed from {formatSourceLabel(selectedJob.source)} for{" "}
+                              <span className="font-medium text-[var(--jobs-ink)]">
+                                {selectedJob.title}
+                              </span>{" "}
+                              at{" "}
+                              <span className="font-medium text-[var(--jobs-ink)]">
+                                {selectedJob.company}
+                              </span>
+                              . Open the external posting to inspect the full requirements, or send this role directly to Resume Studio to tailor your resume.
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="pt-4 border-t border-[var(--jobs-border)] flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-[12px] text-[var(--jobs-ink-3)] m-0">
+                            Next step: tailor your resume keywords for {selectedJob.company} or track this application stage.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => navigate("/ats-score")}
+                            className="jobs-btn h-7 px-2.5 text-[12px]"
+                          >
+                            Check ATS Score
+                          </button>
+                        </div>
+                      </div>
+                    </m.div>
+                  ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                      <JobsEmptyIllustration variant="idle" />
+                      <p className="text-[13px] font-medium text-[var(--jobs-ink)] mt-2 m-0">
+                        Select a position
+                      </p>
+                      <p className="text-[12px] text-[var(--jobs-ink-3)] mt-1 m-0">
+                        Choose any job from the list to inspect details and tailor your resume.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Limit Exceeded Dialog Modal */}
+      {/* Limit Exceeded Modal */}
       <Dialog open={showLimitModal} onOpenChange={setShowLimitModal}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[420px] border-neutral-200 bg-white p-6 font-sans text-center rounded-xl">
-          <DialogHeader className="flex flex-col items-center text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600">
-              <Lock className="w-6 h-6 shrink-0" />
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[420px] border-[var(--jobs-border)] bg-white p-6 font-sans text-center rounded-[8px]">
+          <DialogHeader className="flex flex-col items-center text-center space-y-2.5">
+            <div className="w-10 h-10 rounded-[8px] border border-amber-200 bg-amber-50 flex items-center justify-center text-amber-700">
+              <Lock size={18} />
             </div>
-            <DialogTitle className="text-base font-bold text-neutral-900">Search Limit Reached (3/3)</DialogTitle>
-            <DialogDescription className="text-xs text-neutral-500 leading-relaxed">
-              You are limited to 3 job searches per 12 hours.{countdownText ? ` Unlocks in ${countdownText}.` : " Please try again later."}
+            <DialogTitle className="text-[15px] font-semibold text-zinc-950">
+              Search Limit Reached (3/3)
+            </DialogTitle>
+            <DialogDescription className="text-[12.5px] text-zinc-500 leading-relaxed">
+              You are limited to 3 job searches per 12 hours.
+              {countdownText ? ` Unlocks in ${countdownText}.` : " Please try again later."}
             </DialogDescription>
           </DialogHeader>
-          
+
           <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 justify-center">
-            <Button
-              variant="outline"
+            <button
+              type="button"
               onClick={() => setShowLimitModal(false)}
-              className="w-full sm:w-auto border-neutral-200 text-xs font-medium h-9 rounded-lg hover:bg-neutral-50 transition"
+              className="jobs-btn w-full sm:w-auto"
             >
               Close
-            </Button>
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      </div>
+    </m.div>
   );
 }

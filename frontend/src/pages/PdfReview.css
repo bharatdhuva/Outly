@@ -132,8 +132,7 @@
   font-weight: 600;
 }
 
-.studio-tab-btn.is-active::after {
-  content: "";
+.studio-tab-underline {
   position: absolute;
   left: 0;
   right: 0;

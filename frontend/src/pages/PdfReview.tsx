@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { m } from "motion/react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import StudioEmptyIllustration from "@/components/StudioEmptyIllustration";
 
 import "./PdfReview.css";
 
@@ -245,6 +247,7 @@ function PdfCanvas({
       const i = Math.min(pageIndex, doc.numPages - 1);
       const page = await doc.getPage(i + 1);
       if (!active || !root) return;
+      const unscaled = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: 2 });
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
@@ -252,12 +255,18 @@ function PdfCanvas({
       canvas.className = "block w-full h-auto";
       canvas.setAttribute("aria-label", "Page " + (i + 1));
 
+      const desk = root.parentElement;
+      const availW = Math.max(260, (desk?.clientWidth ?? 740) - 44);
+      const availH = Math.max(360, (desk?.clientHeight ?? 760) - 44);
+      const fitWidth = Math.min(availW, Math.round(availH * (unscaled.width / unscaled.height)));
+      const baseWidth = Math.min(availW, 740);
+
       const frame = document.createElement("div");
       frame.className = "studio-paper-sheet";
       if (zoom === "fit") {
-        frame.style.width = "min(100%, 740px)";
+        frame.style.width = `${fitWidth}px`;
       } else {
-        frame.style.width = `${Math.round(580 * zoom)}px`;
+        frame.style.width = `${Math.round(baseWidth * zoom)}px`;
         frame.style.flexShrink = "0";
       }
       frame.append(canvas);
@@ -340,7 +349,7 @@ export default function PdfReview({ id }: { id: string }) {
 
   const [pdfPage, setPdfPage] = useState(0);
   const [pdfCount, setPdfCount] = useState(1);
-  const [zoom, setZoom] = useState<number | "fit">("fit");
+  const [zoom, setZoom] = useState<number | "fit">(1);
   const [showOriginal, setShowOriginal] = useState(false);
   const [showHighlights, setShowHighlights] = useState(true);
 
@@ -830,7 +839,7 @@ export default function PdfReview({ id }: { id: string }) {
               <div className="inline-flex items-center rounded-[6px] border border-[var(--st-border)] bg-[var(--st-bg)] h-7 overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => (z === "fit" ? 0.9 : Math.max(0.65, +(z - 0.15).toFixed(2))))}
+                  onClick={() => setZoom((z) => (z === "fit" ? 0.9 : Math.max(0.5, +(z - 0.1).toFixed(2))))}
                   className="h-full px-1.5 text-[var(--st-ink-3)] hover:text-[var(--st-ink)] hover:bg-[var(--st-surface)] cursor-pointer border-0 bg-transparent"
                   aria-label="Zoom out"
                 >
@@ -838,15 +847,15 @@ export default function PdfReview({ id }: { id: string }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom("fit")}
+                  onClick={() => setZoom(1)}
                   className="h-full px-2 text-[11.5px] tabular-nums font-medium text-[var(--st-ink-2)] hover:bg-[var(--st-surface)] cursor-pointer border-0 bg-transparent"
-                  title="Fit document width"
+                  title="Reset to 100%"
                 >
                   {zoom === "fit" ? "Fit" : `${Math.round(zoom * 100)}%`}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => (z === "fit" ? 1.15 : Math.min(1.8, +(z + 0.15).toFixed(2))))}
+                  onClick={() => setZoom((z) => (z === "fit" ? 1.0 : Math.min(1.8, +(z + 0.1).toFixed(2))))}
                   className="h-full px-1.5 text-[var(--st-ink-3)] hover:text-[var(--st-ink)] hover:bg-[var(--st-surface)] cursor-pointer border-0 bg-transparent"
                   aria-label="Zoom in"
                 >
@@ -855,10 +864,10 @@ export default function PdfReview({ id }: { id: string }) {
                 <span className="w-px h-3.5 bg-[var(--st-border)]" />
                 <button
                   type="button"
-                  onClick={() => setZoom("fit")}
+                  onClick={() => setZoom((z) => (z === "fit" ? 1 : "fit"))}
                   className="h-full px-1.5 text-[var(--st-ink-3)] hover:text-[var(--st-ink)] hover:bg-[var(--st-surface)] cursor-pointer border-0 bg-transparent"
-                  aria-label="Fit to width"
-                  title="Reset zoom"
+                  aria-label="Fit entire page"
+                  title="Fit whole page"
                 >
                   <Maximize2 size={11} />
                 </button>
@@ -899,6 +908,13 @@ export default function PdfReview({ id }: { id: string }) {
               <span className="text-[11px] tabular-nums text-[var(--st-ink-4)] font-normal">
                 {pendingCount > 0 ? `${pendingCount} open` : totalSuggestions}
               </span>
+              {inspectorTab === "suggestions" && (
+                <m.span
+                  layoutId="studio-tab-underline"
+                  className="studio-tab-underline"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                />
+              )}
             </button>
 
             <button
@@ -914,6 +930,13 @@ export default function PdfReview({ id }: { id: string }) {
                   {row.after}
                 </span>
               )}
+              {inspectorTab === "ats" && (
+                <m.span
+                  layoutId="studio-tab-underline"
+                  className="studio-tab-underline"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                />
+              )}
             </button>
 
             <button
@@ -924,6 +947,13 @@ export default function PdfReview({ id }: { id: string }) {
               className={`studio-tab-btn ${inspectorTab === "jd" ? "is-active" : ""}`}
             >
               <span>Job Posting</span>
+              {inspectorTab === "jd" && (
+                <m.span
+                  layoutId="studio-tab-underline"
+                  className="studio-tab-underline"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                />
+              )}
             </button>
           </div>
 
@@ -995,6 +1025,7 @@ export default function PdfReview({ id }: { id: string }) {
                 )}
                 {totalSuggestions === 0 ? (
                   <div className="py-16 px-6 text-center space-y-1.5">
+                    <StudioEmptyIllustration variant="check" />
                     <p className="text-[13px] font-medium text-[var(--st-ink)]">
                       No line rewrites proposed
                     </p>
@@ -1004,6 +1035,7 @@ export default function PdfReview({ id }: { id: string }) {
                   </div>
                 ) : filteredSuggestions.length === 0 ? (
                   <div className="py-14 px-6 text-center space-y-2">
+                    <StudioEmptyIllustration variant="check" />
                     <p className="text-[13px] text-[var(--st-ink-3)]">
                       No suggestions match the selected filters.
                     </p>

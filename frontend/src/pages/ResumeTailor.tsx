@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import { saveCachedFile, loadCachedFile, clearCachedFile } from "@/lib/fileCache";
 import AiErrorModal from "@/components/AiErrorModal";
 import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { Spinner } from "@/components/Spinner";
@@ -203,6 +204,19 @@ function TailorEditor() {
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeText, setResumeText] = useState<string | null>(() => sessionStorage.getItem("rt_resumeText"));
   const [selectedVaultId, setSelectedVaultId] = useState<string>(() => sessionStorage.getItem("rt_selectedVaultId") || "custom");
+
+  // Restore uploaded PDF/DOCX binary across browser refresh or route switching
+  useEffect(() => {
+    let active = true;
+    if (selectedVaultId === "custom" && resumeText) {
+      void loadCachedFile("rt_resumeFile").then((cached) => {
+        if (active && cached) setResumeFile(cached);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
   const [loading, setLoading] = useState(false);
 
   const uploadedFiles: UploadedFile[] = resumeFile
@@ -524,6 +538,7 @@ function TailorEditor() {
 
     setOcr(false);
     setResumeFile(file);
+    void saveCachedFile("rt_resumeFile", file);
     setSelectedVaultId("custom");
     setLoading(true);
     setTailoredResult(null);
@@ -600,6 +615,7 @@ function TailorEditor() {
   const handleVaultSelect = (idStr: string) => {
     setSelectedVaultId(idStr);
     setResumeFile(null);
+    void clearCachedFile("rt_resumeFile");
     setTailoredResult(null);
     setMatchedKeywords([]);
     setMissingKeywords({ hard_skills: [], soft_skills: [], tools_technologies: [] });
@@ -1299,6 +1315,7 @@ function TailorEditor() {
                       type="button"
                       onClick={() => {
                         setResumeFile(null);
+                        void clearCachedFile("rt_resumeFile");
                         setResumeText(null);
                         setSelectedVaultId("custom");
                         setIsValidResume(null);
